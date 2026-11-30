@@ -14,7 +14,7 @@
   <p><a href="#download-and-run">Get started</a> · <a href="#first-launch-setup">First launch</a> · <a href="#see-it-in-action">Screenshots</a> · <a href="docs/user-guide.md">User guide</a></p>
 </div>
 
-[![Current Profiled dashboard with user-defined profiles and profile settings](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+[![Current Profiled dashboard with user-defined profiles and profile settings](docs/screenshots/dashboard-window.png)](docs/screenshots/dashboard-window.png)
 
 Keep profiles for your desk, TV, projector, or gaming setup. Profiles can share the same displays and open different applications. Choose **Run profile** to start a profile and **End profile** to restore your saved monitor layout.
 
@@ -38,7 +38,7 @@ On a fresh launch, Profiled opens a three-step setup:
 
 Use **Add profile** on the dashboard to create a workspace. Under **After ending a profile**, you can edit your saved display layout, restoration actions and end-profile shortcuts at any time.
 
-[![First-run summary with completed language and display settings, plus optional shortcuts and general settings](docs/screenshots/onboarding.png)](docs/screenshots/onboarding.png)
+[![First-run summary with completed language and display settings, plus optional shortcuts and general settings](docs/screenshots/onboarding-window.png)](docs/screenshots/onboarding-window.png)
 
 [Full walkthrough](docs/user-guide.md#first-launch-setup)
 
@@ -50,7 +50,7 @@ Click any screenshot to view it at full resolution.
 
 Add detected screens, drag them into position, and set the primary display, resolution, and refresh policy.
 
-[![Displays page with the profile layout preview and per-monitor settings](docs/screenshots/displays.png)](docs/screenshots/displays.png)
+[![Displays page with the profile layout preview and per-monitor settings](docs/screenshots/displays-window.png)](docs/screenshots/displays-window.png)
 
 ### 2. Assign apps and files to monitors
 
@@ -58,19 +58,19 @@ In **Profile applications**, select **Add application or file** under a monitor.
 
 Use **Show window** to open the application at its own window size and position, or **In background** to minimize it without activating it. Move an entry with **Move to another display** or drag its name to a different monitor. Each card shows the item name and launch mode. Leave the monitor lists empty for a display-only profile.
 
-[![Profile applications with a PDF on the main display and Microsoft Edge in the background on a second display](docs/screenshots/application.png)](docs/screenshots/application.png)
+[![Profile applications with a PDF on the main display and Microsoft Edge in the background on a second display](docs/screenshots/application-window.png)](docs/screenshots/application-window.png)
 
 ### 3. Decide what happens to the desktop
 
 Choose whether to hide desktop icons or the taskbar, move the cursor, or close and minimize windows. Enable **Close profile applications** in the default setup to request a normal window close for apps that Profiled can verify it started during the session.
 
-[![Profile behaviour page with desktop, window and application actions](docs/screenshots/behaviour.png)](docs/screenshots/behaviour.png)
+[![Profile behaviour page with desktop, window and application actions](docs/screenshots/behaviour-window.png)](docs/screenshots/behaviour-window.png)
 
 ### 4. Switch with a shortcut
 
 Assign a keyboard shortcut or controller combination to a specific profile and a separate shortcut to restore your default setup. Shortcuts work while Profiled is running in the tray. The tray menu also lets you switch directly.
 
-[![Profile shortcuts page with keyboard and controller configuration](docs/screenshots/shortcuts.png)](docs/screenshots/shortcuts.png)
+[![Profile shortcuts page with keyboard and controller configuration](docs/screenshots/shortcuts-window.png)](docs/screenshots/shortcuts-window.png)
 
 ## Inside the project
 
