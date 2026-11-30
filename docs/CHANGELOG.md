@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](releases/v0.3.0.md)
+
+- Rename the product, GitHub repository, solution and projects to Profiled. Keep older saved data and Windows startup integration working during upgrades.
+- Reduce first-run setup to language, display layout and summary. Shortcuts and general settings are optional from the summary.
+- Refresh the dashboard, profile selection, sidebar and display preview. Add compact keyboard-accessible configuration tooltips and subtler hover feedback.
+- Add suggested apps and native file icons to app selection. Refine display arrangement, window placement and desktop restoration.
+- Use the same keyboard shortcut states for running and ending profiles across English and Polish.
+- Add About to the title bar with the installed version, GitHub repository, MIT license and bundled component notices.
+- Publish portable Windows x64 assets as Profiled.exe and Profiled-win-x64.zip.
+
 ## [0.2.2] - 2026-11-23
 
 - **Show window** opens applications with their own window size and placement, including apps that start in fullscreen. **In background** minimizes the window without activating it.

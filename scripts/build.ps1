@@ -5,8 +5,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$uiPath = Join-Path $root 'src\GameShell.Ui'
-$desktopPath = Join-Path $root 'src\GameShell.Desktop'
+$uiPath = Join-Path $root 'src\Profiled.Ui'
+$desktopPath = Join-Path $root 'src\Profiled.Desktop'
 $wwwrootPath = Join-Path $desktopPath 'wwwroot'
 
 function Invoke-Native {
@@ -22,7 +22,7 @@ function Invoke-Native {
 }
 
 Write-Host 'Restoring .NET solution...'
-Invoke-Native { dotnet restore (Join-Path $root 'GameShell.sln') }
+Invoke-Native { dotnet restore (Join-Path $root 'Profiled.sln') }
 
 Write-Host 'Preparing React UI...'
 Push-Location $uiPath
@@ -45,7 +45,7 @@ finally {
 Write-Host 'Copying React build to WPF wwwroot...'
 if (Test-Path $wwwrootPath) {
     $resolvedWebRoot = (Resolve-Path -LiteralPath $wwwrootPath).Path
-    $expectedWebRoot = [System.IO.Path]::GetFullPath((Join-Path $root 'src\GameShell.Desktop\wwwroot'))
+    $expectedWebRoot = [System.IO.Path]::GetFullPath((Join-Path $root 'src\Profiled.Desktop\wwwroot'))
     if (-not [string]::Equals($resolvedWebRoot, $expectedWebRoot, [StringComparison]::OrdinalIgnoreCase)) {
         throw "Refusing to remove unexpected web root: $resolvedWebRoot"
     }
@@ -56,6 +56,6 @@ New-Item -ItemType Directory -Force -Path $wwwrootPath | Out-Null
 Copy-Item -Path (Join-Path $uiPath 'dist\*') -Destination $wwwrootPath -Recurse -Force
 
 Write-Host 'Building .NET solution...'
-Invoke-Native { dotnet build (Join-Path $root 'GameShell.sln') --no-restore }
+Invoke-Native { dotnet build (Join-Path $root 'Profiled.sln') --no-restore }
 
 Write-Host 'Build completed.'
