@@ -2,37 +2,37 @@
 
 [← Back to README](../README.md) · [API reference](remote-control.md)
 
-Use Home Assistant's REST commands to activate a gaming profile or return to Default setup. First enable [Remote Control](remote-control.md), check LAN connectivity, and read the real profile IDs from `/api/v1/profiles`.
+Use Home Assistant's REST commands to activate a profile or return to Default setup. First enable [Remote Control](remote-control.md), check LAN connectivity, and read the real profile IDs from `/api/v1/profiles`.
 
 ## 1. Keep the token in secrets.yaml
 
 In your Home Assistant configuration, store the complete authorization value:
 
 ```yaml
-gameshell_remote_authorization: "Bearer REPLACE_WITH_YOUR_GAME_SHELL_TOKEN"
+profiled_remote_authorization: "Bearer REPLACE_WITH_YOUR_PROFILED_TOKEN"
 ```
 
 Keep `secrets.yaml` out of source control.
 
 ## 2. Define REST commands
 
-Add to `configuration.yaml`, replacing the example IP with your GameShell PC's private address:
+Add to `configuration.yaml`, replacing the example IP with your Profiled PC's private address:
 
 ```yaml
 rest_command:
-  gameshell_activate_profile:
+  profiled_activate_profile:
     url: "http://192.168.1.50:47777/api/v1/profiles/{{ profile_id | urlencode }}/activate"
     method: POST
     headers:
-      authorization: !secret gameshell_remote_authorization
+      authorization: !secret profiled_remote_authorization
     content_type: "application/json"
     payload: "{}"
 
-  gameshell_work_mode:
+  profiled_end_profile:
     url: "http://192.168.1.50:47777/api/v1/work-mode"
     method: POST
     headers:
-      authorization: !secret gameshell_remote_authorization
+      authorization: !secret profiled_remote_authorization
     content_type: "application/json"
     payload: "{}"
 ```
@@ -45,33 +45,33 @@ If your configuration already has `script: !include scripts.yaml`, place the ent
 
 ```yaml
 script:
-  gameshell_gaming:
-    alias: GameShell Gaming
+  profiled_run_profile:
+    alias: Profiled Run profile
     mode: single
     sequence:
-      - action: rest_command.gameshell_activate_profile
+      - action: rest_command.profiled_activate_profile
         data:
           profile_id: REPLACE_WITH_PROFILE_ID
 
-  gameshell_work:
-    alias: GameShell Work
+  profiled_restore_desktop:
+    alias: Profiled End profile
     mode: single
     sequence:
-      - action: rest_command.gameshell_work_mode
+      - action: rest_command.profiled_end_profile
 ```
 
-Use an actual ID returned by GameShell rather than assuming the profile name is the ID. These are command scripts, not switches with persistent on/off state. Exposing them to a voice assistant is a separate Home Assistant configuration step.
+Use an actual ID returned by Profiled rather than assuming the profile name is the ID. These are command scripts, not switches with persistent on/off state. Exposing them to a voice assistant is a separate Home Assistant configuration step.
 
 ## Verify the full path
 
 1. From the Home Assistant host, request `/api/v1/health`; expect `200`.
 2. Request `/api/v1/profiles` with the bearer header; expect the configured profiles.
-3. In **Developer Tools → Actions**, run `rest_command.gameshell_activate_profile` with `profile_id` set to a real ID.
-4. Confirm the profile actually changes displays and starts its launcher when enabled.
-5. Run `script.gameshell_work`; confirm the normal Default setup restoration.
+3. In **Developer Tools → Actions**, run `rest_command.profiled_activate_profile` with `profile_id` set to a real ID.
+4. Confirm the profile actually changes displays and opens configured apps or files.
+5. Run `script.profiled_restore_desktop`; confirm the normal Default setup restoration.
 6. Repeat with another profile and check that no duplicate transition starts.
 
-An accepted command returns `202`; verify the finished result in GameShell. `401` points to token/header issues, `409` means a transition is busy, and no HTTP response usually points to routing/firewall/host configuration. GameShell logs accepted requests as `[REMOTE COMMAND]` followed by normal transition logs; never include the token in shared evidence.
+An accepted command returns `202`; verify the finished result in Profiled. `401` points to token/header issues, `409` means a transition is busy, and no HTTP response usually points to routing/firewall/host configuration. Profiled logs accepted requests as `[REMOTE COMMAND]` followed by normal transition logs; never include the token in shared evidence.
 
 Automated tests do not prove a live Home Assistant integration. Test the sequence above on your own LAN before relying on it.
 

@@ -6,9 +6,9 @@ The optional HTTP API lets another device on your private LAN request the same p
 
 ## Enable it
 
-Exit GameShell from the tray. In `%LOCALAPPDATA%\GameShell\settings.json`, set `remoteControl.enabled` to `true`, keeping the existing generated `authenticationToken`. The default port is `47777`; `allowPrivateNetworkOnly` defaults to `true`. Restart GameShell.
+Exit Profiled from the tray. In `%LOCALAPPDATA%\Profiled\settings.json`, set `remoteControl.enabled` to `true`, keeping the existing generated `authenticationToken`. The default port is `47777`; `allowPrivateNetworkOnly` defaults to `true`. Restart Profiled. For installations upgraded from earlier releases, see [Local data and troubleshooting](development.md#local-data-and-troubleshooting).
 
-The host listens on the configured port and filters requests by their source address when private-network-only access is enabled. GameShell does not add Windows Firewall rules. For another LAN device, allow the configured TCP port on the intended private network. Keep the token private and do not publish the service through router port forwarding.
+The host listens on the configured port and filters requests by their source address when private-network-only access is enabled. Profiled does not add Windows Firewall rules. For another LAN device, allow the configured TCP port on the intended private network. Keep the token private and do not publish the service through router port forwarding.
 
 ## Endpoints
 
@@ -25,11 +25,11 @@ All endpoints except health require `Authorization: Bearer <token>`. Use the act
 Example from PowerShell, with a token supplied through your local environment:
 
 ```powershell
-$gameShellBase = 'http://192.168.1.50:47777'
-$gameShellHeaders = @{ Authorization = "Bearer $env:GAMESHELL_REMOTE_TOKEN" }
-Invoke-RestMethod "$gameShellBase/api/v1/health"
-Invoke-RestMethod "$gameShellBase/api/v1/profiles" -Headers $gameShellHeaders
-Invoke-RestMethod "$gameShellBase/api/v1/work-mode" -Method Post -Headers $gameShellHeaders
+$profiledBase = 'http://192.168.1.50:47777'
+$profiledHeaders = @{ Authorization = "Bearer $env:PROFILED_REMOTE_TOKEN" }
+Invoke-RestMethod "$profiledBase/api/v1/health"
+Invoke-RestMethod "$profiledBase/api/v1/profiles" -Headers $profiledHeaders
+Invoke-RestMethod "$profiledBase/api/v1/work-mode" -Method Post -Headers $profiledHeaders
 ```
 
 Replace the example address with your PC's private LAN address. Do not paste the real token into screenshots, issue reports, or repository files.
