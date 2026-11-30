@@ -12,6 +12,46 @@ namespace GameShell.Core.Tests;
 public sealed class ProfileSessionManagerTests
 {
     [Fact]
+    public async Task ActivationTime_IsPublishedOnlyAfterSuccessAndSurvivesGameLifecycle()
+    {
+        var orchestrator = new FakeModeOrchestrator { BlockProfile = true, BlockWorkMode = true };
+        var monitor = new FakeGameSessionMonitor();
+        using var manager = CreateManager(orchestrator, monitor);
+        var commands = new ModeCommandService(orchestrator, manager);
+        var observed = new List<ProfileSessionState>();
+        manager.StateChanged += (_, _) => observed.Add(manager.GetSnapshot().State);
+
+        var activation = manager.EnterProfileAsync("LivingRoom");
+        await orchestrator.ProfileStarted.Task;
+        var duringActivation = await commands.GetStatusAsync();
+        orchestrator.ReleaseProfile.TrySetResult();
+        Assert.True((await activation).Success);
+        Assert.Equal("EnteringProfile", duringActivation.SessionState);
+        Assert.Null(duringActivation.SessionActivatedAt);
+        var activatedAt = (await commands.GetStatusAsync()).SessionActivatedAt;
+        Assert.NotNull(activatedAt);
+
+        monitor.RaiseGameDetected();
+        Assert.Equal(activatedAt, manager.GetSnapshot().ActivatedAt);
+        monitor.RaiseGameExited();
+        await WaitUntilAsync(() => manager.GetSnapshot().State == ProfileSessionState.LauncherActive);
+        Assert.Equal(activatedAt, manager.GetSnapshot().ActivatedAt);
+        Assert.Equal(ModeResultStatus.NoChanges, (await manager.EnterProfileAsync("LivingRoom")).Status);
+        Assert.Equal(activatedAt, manager.GetSnapshot().ActivatedAt);
+
+        var ending = manager.EnterWorkModeAsync();
+        await orchestrator.WorkModeStarted.Task;
+        var duringEnding = await commands.GetStatusAsync();
+        orchestrator.ReleaseWorkMode.TrySetResult();
+        Assert.True((await ending).Success);
+        Assert.Equal("ExitingToWorkMode", duringEnding.SessionState);
+        Assert.Null((await commands.GetStatusAsync()).SessionActivatedAt);
+        Assert.Contains(ProfileSessionState.EnteringProfile, observed);
+        Assert.Contains(ProfileSessionState.ExitingToWorkMode, observed);
+        Assert.Equal(ProfileSessionState.Idle, observed[^1]);
+    }
+
+    [Fact]
     public async Task NoApplicationProfile_StaysActiveWithoutGameMonitoringUntilDefaultSetup()
     {
         var monitor = new FakeGameSessionMonitor();
@@ -206,6 +246,8 @@ public sealed class ProfileSessionManagerTests
         Assert.False(result.Success);
         Assert.Equal(ProfileSessionState.Faulted, manager.GetSnapshot().State);
         Assert.Equal("display restore failed", manager.GetSnapshot().LastError);
+        Assert.Null(manager.GetSnapshot().ActivatedAt);
+        Assert.Equal("display restore failed", (await new ModeCommandService(orchestrator, manager).GetStatusAsync()).SessionError);
     }
 
     [Fact]

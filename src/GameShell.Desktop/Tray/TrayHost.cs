@@ -1,10 +1,11 @@
 using GameShell.Core.Displays;
 using GameShell.Core.Runtime;
 using GameShell.Core.Settings;
+using GameShell.Desktop.Windowing;
 using System.Drawing;
-using System.IO;
 using System.Windows.Forms;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 
 namespace GameShell.Desktop.Tray;
 
@@ -21,6 +22,8 @@ internal sealed class TrayHost : IDisposable
     private readonly Font _menuFont = new("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
 
     private NotifyIcon? _notifyIcon;
+    private Icon? _trayIcon;
+    private Size _trayIconSize;
     private ContextMenuStrip? _menu;
     private AppSettings _settings = new();
     private AppStatus _status = new();
@@ -52,17 +55,22 @@ internal sealed class TrayHost : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _settings = startupSettings;
         _menu = new ContextMenuStrip { Font = _menuFont };
+        if (!SystemInformation.HighContrast)
+        {
+            _menu.Renderer = new SlateTrayRenderer();
+        }
         _menu.Opening += (_, _) => RebuildMenu();
         RebuildMenu();
 
         _notifyIcon = new NotifyIcon
         {
-            Text = "GameShell",
-            Icon = LoadTrayIcon(),
+            Text = "Profiled",
             ContextMenuStrip = _menu,
-            Visible = true
         };
+        UpdateTrayIcon();
+        _notifyIcon.Visible = true;
         _notifyIcon.DoubleClick += (_, _) => _showMainWindow();
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _ = RefreshAsync();
     }
 
@@ -89,11 +97,6 @@ internal sealed class TrayHost : IDisposable
         }
     }
 
-    public void ShowWarning(string message)
-    {
-        _notifyIcon?.ShowBalloonTip(4000, "GameShell", message, ToolTipIcon.Warning);
-    }
-
     public void CloseMenu()
     {
         _menu?.Close();
@@ -107,6 +110,7 @@ internal sealed class TrayHost : IDisposable
         }
 
         _disposed = true;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         if (_notifyIcon is not null)
         {
             _notifyIcon.Visible = false;
@@ -117,7 +121,24 @@ internal sealed class TrayHost : IDisposable
 
         _menu?.Dispose();
         _menu = null;
+        _trayIcon?.Dispose();
         _menuFont.Dispose();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(UpdateTrayIcon);
+
+    private void UpdateTrayIcon()
+    {
+        if (_disposed || _notifyIcon is null) return;
+        var size = AppIcons.GetTraySize();
+        if (_trayIcon is not null && _trayIconSize == size) return;
+
+        var icon = AppIcons.LoadTray(size);
+        _notifyIcon.Icon = icon;
+        _trayIcon?.Dispose();
+        _trayIcon = icon;
+        _trayIconSize = size;
     }
 
     private void RebuildMenu()
@@ -132,25 +153,27 @@ internal sealed class TrayHost : IDisposable
         {
             _menu.Items[0].Dispose();
         }
-        var openItem = new ToolStripMenuItem(TrayMenuText.OpenGameShell(language))
+        var openItem = new ToolStripMenuItem(TrayMenuText.OpenApplication(language))
         {
             Enabled = true
         };
         openItem.Click += (_, _) =>
         {
-            _logger.LogInformation("Tray click: Open GameShell");
+            _logger.LogInformation("Tray click: Open Profiled");
             _showMainWindow();
         };
         _menu.Items.Add(openItem);
         _menu.Items.Add(new ToolStripSeparator());
 
-        AddCurrentStatus(language);
+        var currentMode = _status.CurrentMode ?? _runtimeState.CurrentMode?.ToString();
+        var isWorkMode = string.Equals(currentMode, nameof(GameShellMode.Work), StringComparison.OrdinalIgnoreCase);
+        _menu.Items.Add(new ToolStripMenuItem(TrayMenuText.CurrentStatus(language, isWorkMode, _status.ActiveProfileName)) { Enabled = false });
         var profilesItem = CreateProfilesMenu(language);
         _menu.Items.Add(profilesItem);
         _menu.Items.Add(new ToolStripSeparator());
 
         var workModeItem = new ToolStripMenuItem(
-            TrayMenuText.ReturnToWorkMode(language)) { Enabled = true };
+            isWorkMode ? TrayMenuText.RestoreSavedLayout(language) : TrayMenuText.ReturnToWorkMode(language)) { Enabled = true };
         workModeItem.Click += async (_, _) =>
         {
             _logger.LogInformation("Tray click: Work Mode");
@@ -159,18 +182,9 @@ internal sealed class TrayHost : IDisposable
         _menu.Items.Add(workModeItem);
         _menu.Items.Add(new ToolStripSeparator());
 
-        var exitItem = new ToolStripMenuItem(TrayMenuText.CloseGameShell(language)) { Enabled = true };
+        var exitItem = new ToolStripMenuItem(TrayMenuText.CloseApplication(language)) { Enabled = true };
         exitItem.Click += (_, _) => _requestExit();
         _menu.Items.Add(exitItem);
-    }
-
-    private void AddCurrentStatus(string language)
-    {
-        var currentMode = _status.CurrentMode ?? _runtimeState.CurrentMode?.ToString();
-        var isWorkMode = string.Equals(currentMode, GameShellMode.Work.ToString(), StringComparison.OrdinalIgnoreCase);
-        var activeProfileName = _settings.Display.ActiveGamingProfileName;
-        var currentLabel = TrayMenuText.CurrentStatus(language, isWorkMode, activeProfileName);
-        _menu!.Items.Add(new ToolStripMenuItem(currentLabel) { Enabled = false });
     }
 
     private ToolStripMenuItem CreateProfilesMenu(string language)
@@ -191,7 +205,7 @@ internal sealed class TrayHost : IDisposable
             var profileItem = new ToolStripMenuItem(profileName)
             {
                 Enabled = true,
-                Checked = isProfileMode && string.Equals(_settings.Display.ActiveGamingProfileName, profileName, StringComparison.OrdinalIgnoreCase),
+                Checked = isProfileMode && string.Equals(_status.ActiveProfileName, profileName, StringComparison.OrdinalIgnoreCase),
                 CheckOnClick = false
             };
             _logger.LogInformation("Tray profile item: {ProfileName} enabled={Enabled}", profileName, profileItem.Enabled);
@@ -206,11 +220,4 @@ internal sealed class TrayHost : IDisposable
         return profilesItem;
     }
 
-    private static Icon LoadTrayIcon()
-    {
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "GameShell.ico");
-        return File.Exists(iconPath)
-            ? new Icon(iconPath, SystemInformation.SmallIconSize.Width, SystemInformation.SmallIconSize.Height)
-            : Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? string.Empty) ?? SystemIcons.Application;
-    }
 }

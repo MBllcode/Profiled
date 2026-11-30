@@ -43,6 +43,12 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
     {
         var warnings = new List<string>();
         var behaviour = mode == GameShellMode.GamingProfile ? settings.Gaming : settings.GameShell;
+        await TryStepAsync("capture open window placements", warnings, () =>
+        {
+            _windowManagementService.CaptureOpenWindowPlacements();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
         await TryStepAsync("hide desktop icons", warnings, async () =>
         {
             if (behaviour.HideDesktopIcons)
@@ -127,6 +133,12 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
         IReadOnlySet<int>? existingLauncherProcesses = null;
         ExternalProcessLaunchResult? launcherStartResult = null;
 
+        await TryStepAsync("check saved window monitors", warnings, () =>
+        {
+            _windowManagementService.RecordUnavailableWindowMonitors();
+            return Task.CompletedTask;
+        }, cancellationToken);
+
         await TryStepAsync("minimize remaining windows after display transition", warnings, async () =>
         {
             if (behaviour.MinimizeRemainingWindows)
@@ -193,7 +205,6 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
             }
         }, cancellationToken);
 
-        var placedWindows = new List<(string App, IntPtr Window)>();
         foreach (var application in applications)
         {
             await TryStepAsync($"open {Path.GetFileName(application.ExecutablePath)}", warnings, async () =>
@@ -201,12 +212,8 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
                 var display = !application.RunMinimized ? null : expectedTargetLayout?.Displays.FirstOrDefault(path => path.IsActive
                     && (string.Equals(path.KnownPhysicalDisplayId, application.DisplayId, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(path.Identity.MonitorDevicePath, application.DisplayId, StringComparison.OrdinalIgnoreCase)));
-                var window = await WindowsWindowManagementService.OpenProfileApplicationAsync(
+                await WindowsWindowManagementService.OpenProfileApplicationAsync(
                     application, display, behaviour.HideTaskbar, _sessionApplications, _logger, cancellationToken);
-                if (window != IntPtr.Zero)
-                {
-                    placedWindows.Add((Path.GetFileName(application.ExecutablePath), window));
-                }
             }, cancellationToken);
         }
 
@@ -229,11 +236,6 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
 
             await Task.CompletedTask;
         }, cancellationToken);
-
-        foreach (var (app, window) in placedWindows)
-        {
-            _ = WindowsWindowManagementService.ObserveProfileWindowAfterSetupAsync(_logger, app, window, cancellationToken);
-        }
 
         return warnings.Count == 0
             ? ModeWorkflowResult.Ok()
@@ -281,6 +283,10 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
                 await RestoreDesktopIconsAsync(settings.WorkMode.DesktopIconsDelaySeconds, cancellationToken);
             }
         }, cancellationToken);
+
+        await TryStepAsync("restore open windows", warnings, () =>
+            _windowManagementService.CompleteWindowPlacementRestoreAsync(settings.WorkMode.DoNotMinimizeWindows, cancellationToken),
+            cancellationToken);
 
         return warnings.Count == 0
             ? ModeWorkflowResult.Ok()
@@ -371,6 +377,8 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
     private ExternalProcessLaunchResult StartOrFindLauncher(AppSettings settings, out IReadOnlySet<int>? existingProcessIds)
     {
         existingProcessIds = null;
+        var executable = LauncherProcessRequestFactory.Create(settings.Launcher).ExecutablePath;
+        _sessionApplications.CancelPendingCloseFor(executable);
         var existing = FindLauncherProcess(settings);
         if (existing is not null)
         {
@@ -379,7 +387,6 @@ public sealed class NativeModeWorkflowService : IModeWorkflowService
             return ExternalProcessLaunchResult.Started(processId);
         }
 
-        var executable = LauncherProcessRequestFactory.Create(settings.Launcher).ExecutablePath;
         existingProcessIds = SessionApplicationProcesses.CaptureExistingProcesses(executable);
         var result = _launcherProcessService.StartStandardUser(settings.Launcher);
         using var started = result.Success ? GetProcess(result.ProcessId) : null;

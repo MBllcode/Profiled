@@ -34,7 +34,7 @@ export function useGameShellBridge({
       sendBridgeCommand<AppStatus>('getStatus'),
       sendBridgeCommand<AppSettings>('getSettings'),
       sendBridgeCommand<DisplayDeviceInfo[]>('getDisplays').catch((reason: unknown) => {
-        console.error('[GameShell] getDisplays failed', reason);
+        console.error('[Profiled] getDisplays failed', reason);
         if (isMounted) {
           callbacksRef.current.onDisplayError(reason instanceof Error ? reason.message : t('bridge.displayReadError'));
         }
@@ -43,7 +43,7 @@ export function useGameShellBridge({
     ])
       .then(([status, settings, displays]) => {
         if (!isMounted) return;
-        console.info(`[GameShell] getDisplays returned ${displays.length} display(s)`);
+        console.info(`[Profiled] getDisplays returned ${displays.length} display(s)`);
         callbacksRef.current.onStatus(status);
         callbacksRef.current.onSettings(settings);
         callbacksRef.current.onDisplays(displays);
@@ -98,7 +98,7 @@ export function useGameShellBridge({
     let isDisposed = false;
     const unsubscribe = subscribeBridgeEvent('controllerStatusChanged', async (eventData) => {
       const event = eventData as { sequenceNumber?: number };
-      console.info(`[GameShell] UI received controllerStatusChanged #${event.sequenceNumber ?? 'unknown'}`);
+      console.info(`[Profiled] UI received controllerStatusChanged #${event.sequenceNumber ?? 'unknown'}`);
       try {
         const nextStatus = await sendBridgeCommand<ControllerStatusInfo>('getControllerStatus');
         if (!isDisposed) callbacksRef.current.onControllerStatus(nextStatus);

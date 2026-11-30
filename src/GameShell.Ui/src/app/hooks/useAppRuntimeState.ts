@@ -5,6 +5,8 @@ export const initialStatus: AppStatus = {
   state: 'Unknown',
   currentMode: null,
   sessionState: 'Idle',
+  sessionActivatedAt: null,
+  sessionError: null,
   isBusy: false,
   displayMode: 'NativeDisplayConfig',
   selectedConsoleDisplay: null,

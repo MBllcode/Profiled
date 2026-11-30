@@ -47,10 +47,10 @@ export const defaultWorkBehaviour: WorkBehaviourState = {
 };
 
 export const defaultFinishOptions: FinishOptions = {
-  startWithWindows: true,
+  startWithWindows: false,
   startMinimized: false,
   startMenuShortcut: true,
-  desktopShortcut: true,
+  desktopShortcut: false,
   startupBehavior: 'AlwaysWorkMode',
   startupProfileId: null
 };

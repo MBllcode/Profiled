@@ -10,6 +10,7 @@ public sealed class WindowsGameSessionMonitor : IGameSessionMonitor, IDisposable
 {
     private static readonly HashSet<string> ProtectedProcessNames = new(StringComparer.OrdinalIgnoreCase)
     {
+        "Profiled",
         "GameShell",
         "GameShell.Desktop",
         "explorer",

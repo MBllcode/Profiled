@@ -192,6 +192,7 @@ public sealed class DisplayPathSnapshot
 public sealed class DisplayOperationResult
 {
     public bool Success { get; init; }
+    public bool ValidationFailed { get; init; }
     public string Message { get; init; } = string.Empty;
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

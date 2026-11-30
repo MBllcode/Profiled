@@ -27,7 +27,7 @@ public sealed class DisplayTransitionServiceTests
     }
 
     [Fact]
-    public async Task EnterConsoleMode_ValidatesBeforeApplyAndStoresWorkReturnLayout()
+    public async Task EnterConsoleMode_ActivatesOnlyTargetAndStoresWorkReturnLayout()
     {
         var work = Snapshot(
             Path("Monitor A", "PATH-A", 0, 0, 1920, 1080, isPrimary: true),
@@ -40,7 +40,7 @@ public sealed class DisplayTransitionServiceTests
         var result = await service.EnterConsoleModeAsync(work.Displays[1].Identity);
 
         Assert.True(result.Success);
-        Assert.Equal(1, applier.ValidateCount);
+        Assert.Equal(1, applier.ActivateOnlyCount);
         Assert.Equal(1, applier.ApplyCount);
         Assert.Equal(GameShellMode.GamingProfile, runtime.State.CurrentMode);
         Assert.Same(work, runtime.State.WorkReturnLayout);
@@ -83,6 +83,26 @@ public sealed class DisplayTransitionServiceTests
         Assert.True(result.Success);
         Assert.Equal(GameShellMode.GamingProfile, runtime.State.CurrentMode);
         Assert.Single(query.Current.Displays);
+    }
+
+    [Fact]
+    public async Task EnterGamingMode_RetriesValidationFailureBeforeChangingLayout()
+    {
+        var work = Snapshot(Path("Monitor A", "PATH-A", 0, 0, 1920, 1080, isPrimary: true));
+        var gaming = Snapshot(
+            Path("Monitor A", "PATH-A", 0, 0, 1920, 1080, isPrimary: true),
+            Path("Monitor B", "PATH-B", 1920, 0, 2560, 1440));
+        var query = new FakeDisplayQueryService(work);
+        var runtime = new FakeRuntimeStateService(new RuntimeState { CurrentMode = GameShellMode.Work });
+        var applier = new FakeDisplayLayoutApplicationService(query) { FailValidationOnFirstCall = true };
+        var service = CreateService(query, applier, runtime);
+
+        var result = await service.EnterGamingModeAsync(gaming, work.Displays[0].Identity);
+
+        Assert.True(result.Success);
+        Assert.Equal(2, applier.ApplyCount);
+        Assert.Same(gaming, query.Current);
+        Assert.Same(work, runtime.State.WorkReturnLayout);
     }
 
     [Fact]
@@ -179,26 +199,6 @@ public sealed class DisplayTransitionServiceTests
         Assert.Equal(GameShellMode.Work, runtime.State.CurrentMode);
         Assert.True(DisplayLayoutVerifier.MatchesSnapshot(work, query.Current));
         Assert.Equal(2, applier.ApplyCount);
-    }
-
-    [Fact]
-    public async Task DisplayTest_RestoresPendingLayoutManually()
-    {
-        var work = Snapshot(
-            Path("Monitor A", "PATH-A", 0, 0, 1920, 1080, isPrimary: true),
-            Path("Monitor B", "PATH-B", 1920, 0, 2560, 1440));
-        var query = new FakeDisplayQueryService(work);
-        var runtime = new FakeRuntimeStateService(new RuntimeState());
-        var applier = new FakeDisplayLayoutApplicationService(query);
-        var service = CreateService(query, applier, runtime);
-
-        Assert.True((await service.TestConsoleDisplayAsync(work.Displays[1].Identity)).Success);
-        Assert.Single(query.Current.Displays);
-
-        var restore = await service.RestorePendingTestAsync();
-
-        Assert.True(restore.Success);
-        Assert.True(DisplayLayoutVerifier.MatchesSnapshot(work, query.Current));
     }
 
     [Fact]
@@ -463,19 +463,19 @@ public sealed class DisplayTransitionServiceTests
         }
 
         public bool FailApplyOnFirstCall { get; init; }
+        public bool FailValidationOnFirstCall { get; init; }
         public bool FailUnknownDisplays { get; init; }
-        public int ValidateCount { get; private set; }
+        public int ActivateOnlyCount { get; private set; }
         public int ApplyCount { get; private set; }
-
-        public Task<DisplayOperationResult> ValidateLayoutAsync(DisplayLayoutSnapshot snapshot, CancellationToken cancellationToken = default)
-        {
-            ValidateCount++;
-            return Task.FromResult(new DisplayOperationResult { Success = true, Message = "Valid" });
-        }
 
         public Task<DisplayOperationResult> ApplyLayoutAsync(DisplayLayoutSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             ApplyCount++;
+            if (FailValidationOnFirstCall && ApplyCount == 1)
+            {
+                return Task.FromResult(new DisplayOperationResult { ValidationFailed = true, Message = "Validation failed" });
+            }
+
             if (FailApplyOnFirstCall && ApplyCount == 1)
             {
                 return Task.FromResult(new DisplayOperationResult { Success = false, Message = "Apply failed" });
@@ -492,7 +492,7 @@ public sealed class DisplayTransitionServiceTests
 
         public Task<DisplayOperationResult> ActivateOnlyAsync(DisplayIdentity display, CancellationToken cancellationToken = default)
         {
-            ValidateCount++;
+            ActivateOnlyCount++;
             var selected = _query.Current.Displays.SingleOrDefault(path => DisplayIdentityMatcher.IsReliableMatch(display, path.Identity));
             if (selected is null)
             {

@@ -47,6 +47,8 @@ public sealed class ModeCommandService : IModeCommandService
             State = status.State,
             CurrentMode = status.CurrentMode,
             SessionState = session.State.ToString(),
+            SessionActivatedAt = session.ActivatedAt,
+            SessionError = session.LastError,
             ActiveProfileName = session.ProfileName,
             IsBusy = status.IsBusy,
             DisplayMode = status.DisplayMode,

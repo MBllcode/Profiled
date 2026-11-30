@@ -16,7 +16,6 @@
   .section-shortcuts,
   .gaming-behaviour-grid,
   .mode-card-grid,
-  .launcher-grid,
   .mode-test-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -35,15 +34,6 @@
 }
 
 @media (max-height: 760px) {
-  .brand-panel {
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .step-item {
-    padding: 5px 6px;
-  }
-
   .masthead {
     min-height: 58px;
     padding: 10px 18px;
@@ -125,13 +115,8 @@
     grid-template-columns: 1fr;
   }
 
-  .brand-panel {
-    display: none;
-  }
-
   .section-shortcuts,
   .mode-card-grid,
-  .launcher-grid,
   .mode-test-grid,
   .split-grid {
     grid-template-columns: 1fr;

@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
-import type { AppStatus, DisplayLayoutSnapshot, GamingProfileDisplayTopology } from '../../../bridge/contracts';
+import { useEffect, useState } from 'react';
+import type { AppStatus, ControllerShortcutSettings, DisplayLayoutSnapshot, GamingProfileDisplayTopology } from '../../../bridge/contracts';
 import type { ProfileSetupPageProps } from '../ProfileSetupPage';
 import type { useSetupWorkflowState } from './useSetupWorkflowState';
 import type { useDisplayConfigurationState } from '../../profiles/hooks/useDisplayConfigurationState';
-import type { useSettingsFormState } from '../../settings/hooks/useSettingsFormState';
+import type { FinishOptions, useSettingsFormState } from '../../settings/hooks/useSettingsFormState';
+import { isSameControllerShortcut } from '../../shortcuts/controllers';
+import { steps, type FirstRunOptionalStep } from '../setupFlow';
 import type { useProfileEditingFeature } from '../../profiles/hooks/useProfileEditingFeature';
 import type { useSetupPageActions } from './useSetupPageActions';
 import type { useDisplayProfileWorkflow } from '../../profiles/hooks/useDisplayProfileWorkflow';
@@ -16,6 +18,9 @@ type ProfileFeature = ReturnType<typeof useProfileEditingFeature>;
 type PageActions = ReturnType<typeof useSetupPageActions>;
 type DisplayWorkflow = ReturnType<typeof useDisplayProfileWorkflow>;
 type Navigation = ReturnType<typeof useSetupNavigation>;
+type OptionalDraft =
+  | { step: 'work-shortcuts'; hotkey: string; controller: ControllerShortcutSettings | null }
+  | { step: 'app-behaviour'; finishOptions: FinishOptions };
 
 type Options = {
   setupState: SetupState;
@@ -31,6 +36,7 @@ type Options = {
   status: AppStatus;
   selectedProfileName: string;
   workModeLayout: DisplayLayoutSnapshot | null;
+  onCaptureWorkLayout: (layout: DisplayLayoutSnapshot) => void;
   workModeSavedLayout: DisplayLayoutSnapshot | null;
   onWorkModeDraftChange: (topology: GamingProfileDisplayTopology) => void;
 };
@@ -40,6 +46,38 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
   const { mutations: profileMutations, controllerCapture } = profileFeature;
   const { setShowOverwriteProfileDialog, setPendingOverwriteProfileAction, setPendingNavigationAction, setShowUnsavedDialog } = setupState;
   const { launcher, language, setLanguage, gamingBehaviour, workBehaviour, hotkeys, finishOptions } = formState;
+  const [optionalDraft, setOptionalDraft] = useState<OptionalDraft | null>(null);
+  const workShortcut = displayState.workModeControllerShortcut;
+  const hasOptionalChanges = optionalDraft?.step === 'work-shortcuts'
+    ? hotkeys.workMode !== optionalDraft.hotkey
+      || workShortcut?.holdDurationMs !== optionalDraft.controller?.holdDurationMs
+      || (workShortcut !== optionalDraft.controller && !isSameControllerShortcut(workShortcut?.buttons, optionalDraft.controller?.buttons))
+    : optionalDraft?.step === 'app-behaviour' && Object.keys(finishOptions).some(key => {
+      const option = key as keyof FinishOptions;
+      return finishOptions[option] !== optionalDraft.finishOptions[option];
+    });
+
+  function openFirstRunOption(step: FirstRunOptionalStep) {
+    setOptionalDraft(step === 'work-shortcuts'
+      ? { step, hotkey: hotkeys.workMode, controller: workShortcut }
+      : { step, finishOptions });
+    setupState.setError(null);
+    setupState.setStepIndex(steps.findIndex(entry => entry.id === step));
+  }
+
+  function closeFirstRunOption(discard: boolean) {
+    const draft = optionalDraft;
+    if (discard && draft?.step === 'work-shortcuts') {
+      formState.setHotkeys(current => ({ ...current, workMode: draft.hotkey }));
+      displayState.setWorkModeControllerShortcut(draft.controller);
+    }
+    if (discard && draft?.step === 'app-behaviour') formState.setFinishOptions(draft.finishOptions);
+    setOptionalDraft(null);
+    displayState.setProfileHotkeyValidationError(null);
+    displayState.setProfileControllerValidationError(null);
+    setupState.setError(null);
+    setupState.setStepIndex(steps.findIndex(entry => entry.id === 'summary'));
+  }
 
   useEffect(() => {
     if (setupState.setupMode === 'None') {
@@ -57,7 +95,6 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
       activeSteps: flow.activeSteps,
       resolvedFlowPosition: flow.resolvedFlowPosition,
       currentStep: flow.currentStep,
-      stepIndex: setupState.stepIndex,
       isVeryFirstConfiguration: setupState.isVeryFirstConfiguration,
       isNonFirstRunEditingSession: flow.isNonFirstRunEditingSession,
       isEditingSection: setupState.isEditingSection,
@@ -87,8 +124,8 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
       isDisplaySettling: displayState.isDisplaySettling,
       displayListError: displayState.displayListError,
       refreshDisplays: displayWorkflow.refreshDisplays,
-      gamingLayout: displayState.gamingLayout,
       workModeLayout: options.workModeLayout,
+      onCaptureWorkLayout: options.onCaptureWorkLayout,
       workModeSavedLayout: options.workModeSavedLayout,
       onWorkModeDraftChange: options.onWorkModeDraftChange
     },
@@ -102,10 +139,7 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
       setWorkBehaviour: setupPageActions.setWorkBehaviour,
       hotkeys,
       profileHotkeyValidationError: displayState.profileHotkeyValidationError,
-      profileControllerValidationError: displayState.profileControllerValidationError,
-      profileLaunchers: displayState.gamingProfileLaunchers,
-      profileHotkeys: displayState.gamingProfileHotkeys,
-      activeProfileName: options.selectedProfileName || displayState.activeGamingProfileName
+      profileControllerValidationError: displayState.profileControllerValidationError
     },
     controller: {
       workModeControllerShortcut: displayState.workModeControllerShortcut,
@@ -118,6 +152,7 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
       controllerNotice: controllerCapture.notice
     },
     actions: {
+      firstRunOptions: { open: openFirstRunOption, close: closeFirstRunOption, hasChanges: hasOptionalChanges },
       startControllerCapture: setupPageActions.startControllerCapture,
       cancelControllerCapture: setupPageActions.cancelControllerCapture,
       removeWorkControllerShortcut: setupPageActions.removeWorkControllerShortcut,

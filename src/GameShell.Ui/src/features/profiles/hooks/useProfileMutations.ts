@@ -71,7 +71,7 @@ export function useProfileMutations({
 
     const currentProfileBehaviour = profileBehaviours[workingProfileName] ?? gamingBehaviour;
     setGamingBehaviourForProfile(workingProfileName, { ...currentProfileBehaviour, [key]: value });
-  }, [gamingBehaviour, profileBehaviours, workingProfileName, setGamingBehaviour, setGamingBehaviourForProfile, setProfiles, setGamingBehaviour]);
+  }, [gamingBehaviour, profileBehaviours, workingProfileName, setGamingBehaviour, setGamingBehaviourForProfile]);
 
   const setProfileLauncher = useCallback((profileName: string, nextLauncher: LauncherType) => {
     setLauncher(nextLauncher);
@@ -80,7 +80,7 @@ export function useProfileMutations({
     setProfiles(current => updateProfile(current, profileName, { application: nextLauncher, behaviour: nextBehaviour }));
     setGamingBehaviour(nextBehaviour);
     markUnsavedChanges();
-  }, [markUnsavedChanges, setLauncher, setProfiles, profileBehaviours, gamingBehaviour, setGamingBehaviourForProfile, setProfiles, setGamingBehaviour]);
+  }, [markUnsavedChanges, setLauncher, setProfiles, profileBehaviours, gamingBehaviour, setGamingBehaviour]);
 
   const setProfileApplications = (profileName: string, applications: ProfileApplication[]) => {
     setProfiles(current => updateProfile(current, profileName, { applications }));

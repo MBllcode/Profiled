@@ -1,8 +1,9 @@
 import type { Profile } from '../../profiles/profileModel';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
 import { type ModeCommand } from '../../profiles/profileCommands';
-import type { AppStatus, DisplayLayoutSnapshot, ModeResult } from '../../../bridge/contracts';
+import type { AppStatus, DisplayLayoutSnapshot, ModeResult, ProfileDisplayIssue } from '../../../bridge/contracts';
 import type { SettingsPayloadOverrides } from '../../settings/buildSettingsPayload';
 
 type Options = {
@@ -24,15 +25,21 @@ type Options = {
 
 export function useDashboardActions(options: Options) {
   const { t } = useTranslation();
+  const [displayFailure, setDisplayFailure] = useState<{ profileName: string; issue: ProfileDisplayIssue; message: string } | null>(null);
   const { hasUnsavedChanges, isSetupComplete, selectedProfileName, profiles, activeProfileName, saveCurrentSettings, setStatus, setIsRemovingProfile, setActiveProfileName, setSelectedProfileName, setLayout, setError, setMessage, setTransientMessage } = options;
 
   async function runModeCommand(command: ModeCommand, saveBeforeRun = false, payload?: unknown) {
     setError(null);
+    setDisplayFailure(null);
+    const requestedName = command === 'enterGameShellWithProfile' && typeof payload === 'object' && payload !== null && 'profileName' in payload
+      ? String(payload.profileName ?? '').trim() : '';
     try {
       if (saveBeforeRun || hasUnsavedChanges) await saveCurrentSettings(isSetupComplete);
       const modeResult = await sendBridgeCommand<ModeResult>(command, payload);
       if (!modeResult.success) {
-        setError(modeResult.message || t('dashboard.runModeError'));
+        const message = modeResult.message || t('dashboard.runModeError');
+        if (requestedName && modeResult.displayIssue) setDisplayFailure({ profileName: requestedName, issue: modeResult.displayIssue, message });
+        setError(message);
         return;
       }
       if (command === 'enterWorkMode') {
@@ -53,8 +60,7 @@ export function useDashboardActions(options: Options) {
       if (command === 'enterWorkMode' && nextStatus.currentMode === 'Work' && nextStatus.sessionState === 'Idle') {
         setActiveProfileName(null);
       }
-      if (command === 'enterGameShellWithProfile' && typeof payload === 'object' && payload !== null && 'profileName' in payload) {
-        const requestedName = String((payload as { profileName?: unknown }).profileName ?? '').trim();
+      if (requestedName) {
         const matched = profiles.find((profile) => profile.name.toLowerCase() === requestedName.toLowerCase());
         if (matched) {
           setActiveProfileName(matched.name); setSelectedProfileName(matched.name); setLayout(matched.layout);
@@ -84,6 +90,7 @@ export function useDashboardActions(options: Options) {
     const deletedActiveProfile = activeProfileName?.toLowerCase() === profileKey;
     const nextActiveProfileName = deletedActiveProfile ? nextProfiles[0]?.name ?? null : activeProfileName && nextProfiles.some((profile) => profile.name === activeProfileName) ? activeProfileName : nextProfiles[0]?.name ?? null;
     const nextLayout = nextActiveProfileName ? nextProfiles.find((profile) => profile.name === nextActiveProfileName)?.layout ?? null : null;
+    setDisplayFailure(null);
     setError(null); setIsRemovingProfile(true); setMessage(t('dashboard.deleteInProgress', { name: profileName }));
     try {
       await saveCurrentSettings(true, { gamingProfiles: nextProfiles, activeGamingProfileName: nextActiveProfileName, gamingLayout: nextLayout });
@@ -92,5 +99,11 @@ export function useDashboardActions(options: Options) {
     finally { setIsRemovingProfile(false); }
   }
 
-  return { runModeCommand, deleteSelectedProfile };
+  function clearDisplayFailure() {
+    if (!displayFailure) return;
+    setDisplayFailure(null);
+    setError(null);
+  }
+
+  return { runModeCommand, deleteSelectedProfile, displayFailure, clearDisplayFailure };
 }

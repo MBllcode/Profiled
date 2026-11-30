@@ -10,7 +10,7 @@ namespace GameShell.Windows.Applications;
 
 /// <summary>
 /// Starts external applications as the standard interactive user while allowing
-/// GameShell itself to keep the elevation required by other Windows features.
+/// Profiled itself to keep the elevation required by other Windows features.
 /// </summary>
 public sealed class WindowsExternalProcessLauncher : IExternalProcessLauncher
 {
@@ -269,7 +269,7 @@ public sealed class WindowsExternalProcessLauncher : IExternalProcessLauncher
         string requestedContext = "StandardUser")
     {
         _logger.LogInformation(
-            "[LAUNCHER PROCESS START] RequestedContext={RequestedContext} GameShellElevated={GameShellElevated} Executable={Executable} Result={Result} Pid={Pid} Win32Error={Win32Error} FailureReason={FailureReason}.",
+            "[LAUNCHER PROCESS START] RequestedContext={RequestedContext} ProfiledElevated={ProfiledElevated} Executable={Executable} Result={Result} Pid={Pid} Win32Error={Win32Error} FailureReason={FailureReason}.",
             requestedContext,
             isElevated,
             request.ExecutablePath,

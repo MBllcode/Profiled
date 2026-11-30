@@ -9,7 +9,7 @@ import type { BootstrapRoute } from '../setupRouting';
 
 const KNOWN_MESSAGE_RETRANSLATIONS: Array<{ pattern: RegExp; key: string }> = [
   { pattern: /^You are editing the selected section\.$/, key: 'dashboard.editSection' },
-  { pattern: /^Create a new profile and walk through the profile steps\.$/, key: 'dashboard.createProfileHint' },
+  { pattern: /^Name the profile and choose its displays\.$/, key: 'dashboard.createProfileHint' },
   { pattern: /^Selected section for editing\.$/, key: 'setup.sectionSelected' },
   { pattern: /^Done\.$/, key: 'setup.ready' },
   { pattern: /^You can continue later or save changes\.$/, key: 'setup.continueLater' },

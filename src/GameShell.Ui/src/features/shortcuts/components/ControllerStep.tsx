@@ -53,12 +53,13 @@ export function ControllerStep({
 }) {
   const { t } = useTranslation();
   const [pendingHotkeyCandidate, setPendingHotkeyCandidate] = useState<string | null>(null);
+  const [isHotkeyListening, setIsHotkeyListening] = useState(false);
   const [visibleHotkeyValidationError, setVisibleHotkeyValidationError] = useState<string | null>(null);
   const [visibleControllerValidationError, setVisibleControllerValidationError] = useState<string | null>(null);
   const hasWorkingProfile = selectedProfileName.trim().length > 0;
   const selectedProfileLabel = isWorkMode ? t('setup.workMode') : (selectedProfileName || t('profile.noProfileSelected'));
   const currentHotkey = isWorkMode ? hotkeys.workMode : hotkeys.gamingMode;
-  const displayedHotkey = pendingHotkeyCandidate ?? currentHotkey;
+  const displayedHotkey = isHotkeyListening ? pendingHotkeyCandidate ?? currentHotkey : currentHotkey;
   const selectedControllerButtons = controllerShortcut?.buttons ?? [];
   const hasControllerShortcut = selectedControllerButtons.length > 0;
   const hasControllerValidationError = Boolean(visibleControllerValidationError);
@@ -120,11 +121,8 @@ export function ControllerStep({
   function handleHotkeyChange(value: string) {
     setPendingHotkeyCandidate(value);
     const saved = onChangeHotkey(isWorkMode ? 'workMode' : 'enterProfile', value);
-    if (saved && value.trim()) {
-      setPendingHotkeyCandidate(null);
-    } else if (saved) {
-      setPendingHotkeyCandidate(null);
-    }
+    if (saved) setPendingHotkeyCandidate(null);
+    return saved;
   }
 
   function handleHotkeyRemove() {
@@ -135,9 +133,9 @@ export function ControllerStep({
   return (
     <div className="wizard-copy profile-shortcuts-content">
       <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={isWorkMode ? t('shortcut.workTitle') : t('shortcut.profileTitle')} description={isWorkMode ? t('shortcut.keyboardHelpWork') : t('shortcut.keyboardProfileHint', { name: selectedProfileLabel })} />
-      <div className="profile-shortcuts-intro">
+      {!isWorkMode ? <div className="profile-shortcuts-intro">
         <span className="profile-shortcuts-profile-label">{isWorkMode ? t('shortcut.workTitle').toUpperCase() : `${t('shortcut.profileTitle').toUpperCase()}: ${selectedProfileLabel.toUpperCase()}`}</span>
-      </div>
+      </div> : null}
 
       <section className="shortcut-module keyboard-shortcut-module">
         <header className="shortcut-module-header">
@@ -149,13 +147,15 @@ export function ControllerStep({
         </header>
         <div className="shortcut-module-body keyboard-shortcut-body">
           <div className="shortcut-control-label">
-            <span>{t('shortcut.keyboardLabel').toUpperCase()}</span>
+            <span aria-live="polite">{t(isHotkeyListening ? 'shortcut.keyboardAssigning'
+              : currentHotkey ? 'shortcut.keyboardAssigned' : 'shortcut.captureMissing').toUpperCase()}</span>
             <div className="keyboard-shortcut-row">
               <label className="keyboard-shortcut-field">
                 <HotkeyField
                   value={displayedHotkey}
                   onChange={handleHotkeyChange}
-                  placeholder={isWorkMode ? 'np. Ctrl+Alt+W' : 'np. Ctrl+Alt+P'}
+                  isListening={isHotkeyListening}
+                  onListeningChange={setIsHotkeyListening}
                   disabled={!isWorkMode && !hasWorkingProfile}
                   error={visibleHotkeyValidationError}
                 />

@@ -233,6 +233,7 @@ public sealed class ModeOrchestrator : IModeOrchestrator
                         Status = gateResult.Status,
                         CurrentState = gateResult.CurrentState,
                         Message = gateResult.Message,
+                        DisplayIssue = gateResult.DisplayIssue,
                         DurationMs = stopwatch.ElapsedMilliseconds
                     };
                 }
@@ -308,6 +309,7 @@ public sealed class ModeOrchestrator : IModeOrchestrator
                         Status = postTransitionResult.Status,
                         CurrentState = postTransitionResult.CurrentState,
                         Message = postTransitionResult.Message,
+                        DisplayIssue = postTransitionResult.DisplayIssue,
                         DurationMs = stopwatch.ElapsedMilliseconds
                     };
                 }

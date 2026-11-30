@@ -1,9 +1,10 @@
 import { MoveApplicationMenu } from './MoveApplicationMenu';
 import { ProfileFilePicker } from './ProfileFilePicker';
 import { applicationDisplayId, findApplicationDisplay } from '../applicationDisplays';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProfileApplication, ProfileDisplayTarget } from '../../../bridge/contracts';
+import { ProfileItemIcon, useProfileItemIcons } from '../../../shared/ui/ProfileItemIcon';
 import { PageHeader, UiIcon } from '../../../shared/ui/UiPrimitives';
 import type { LauncherType } from '../profileCommands';
 
@@ -32,6 +33,8 @@ export function LauncherStep({ stepNumber, launcher, removeLauncher, application
   }, [notice, noticeVersion, removed, noticePaused]);
   const picking = pickTarget !== null;
   const [error, setError] = useState<string | null>(null);
+  const iconPaths = useMemo(() => applications.map(app => app.executablePath), [applications]);
+  const icons = useProfileItemIcons(iconPaths, 'getProfileItemIcons');
   const targets = displays.filter(display => display.enabled).sort((a, b) => a.positionX - b.positionX || a.positionY - b.positionY);
   const displayId = applicationDisplayId;
   const update = (index: number, patch: Partial<ProfileApplication>) => onChange(applications.map((app, i) => i === index ? { ...app, ...patch } : app));
@@ -47,29 +50,46 @@ export function LauncherStep({ stepNumber, launcher, removeLauncher, application
   };
   const renderApplication = (app: ProfileApplication, index: number) => {
     const assigned = findApplicationDisplay(app.displayId, targets);
-    const name = app.executablePath.split(/[\\/]/).pop()?.replace(/\.exe$/i, '') ?? app.executablePath;
+    const name = app.executablePath.split(/[\\/]/).pop() || app.executablePath;
+    const kind = /\.exe$/i.test(name) ? 'application' : 'file';
     return <fieldset className="setup-app" key={app.executablePath} disabled={disabled || picking}>
-      <legend className="setup-app-accessible-name">{name}</legend><div className="setup-app-heading"><span className="setup-app-identity" draggable={!disabled && !picking} onDragStart={event => { event.dataTransfer.setData('application/x-gameshell-app', app.executablePath); event.dataTransfer.effectAllowed = 'move'; setDraggedPath(app.executablePath); }} onDragEnd={() => { setDraggedPath(null); setDropTarget(null); }} title={t('applications.drag')}><span className="setup-app-grip" aria-hidden="true">⠿</span>{name}</span></div>
-      <p className="application-path">{app.executablePath}</p>
+      <legend className="setup-app-accessible-name">{name}</legend>
+      <div className="setup-app-heading">
+        <MoveApplicationMenu label={t('applications.moveAction')} name={name} title={app.executablePath} disabled={disabled || picking}
+          targets={targets.filter(display => display !== assigned).map(display => ({ id: displayId(display), name: display.identity.friendlyName }))}
+          onMove={id => {
+            update(index, { displayId: id });
+            setRemoved(null);
+            setNotice(t('applications.moved', { display: targets.find(display => displayId(display) === id)?.identity.friendlyName ?? '' }));
+          }}
+          onDragStart={event => {
+            event.dataTransfer.setData('application/x-profiled-app', app.executablePath);
+            event.dataTransfer.effectAllowed = 'move';
+            setDraggedPath(app.executablePath);
+          }}
+          onDragEnd={() => { setDraggedPath(null); setDropTarget(null); }}>
+          <span className="setup-app-grip" title={t('applications.drag')} aria-hidden="true">⠿</span>
+          <ProfileItemIcon item={{ location: app.executablePath, kind }} icons={icons} size={24} />
+          <span className="setup-app-name">{name}</span>
+        </MoveApplicationMenu>
+        <button className="setup-app-remove" type="button" aria-label={t('applications.removeNamed', { name })}
+          onClick={() => {
+            setRemoved({ app, index });
+            onChange(applications.filter((_, i) => i !== index));
+            setNotice(t('applications.removed', { name }));
+          }}>{t('applications.remove')}</button>
+      </div>
       <div className="setup-app-mode-label">{t('applications.visibility')}</div>
       <div className="setup-app-modes" role="group" aria-label={t('applications.visibility')}>
         <button type="button" aria-pressed={!app.runMinimized} onClick={() => update(index, { runMinimized: false })}><UiIcon name="check" size={14} />{t('applications.modeVisible')}</button>
         <button type="button" aria-pressed={app.runMinimized} onClick={() => update(index, { runMinimized: true })}><UiIcon name="check" size={14} />{t('applications.modeBackground')}</button>
       </div>
       <p className="setup-app-mode-description" aria-live="polite">{t(app.runMinimized ? 'applications.modeBackgroundHint' : 'applications.modeVisibleHint')}</p>
-      <div className="setup-app-controls">
-      <MoveApplicationMenu label={t('applications.moveAction')} disabled={disabled || picking}
-        targets={targets.filter(display => display !== assigned).map(display => ({ id: displayId(display), name: display.identity.friendlyName }))}
-        onMove={id => { update(index, { displayId: id }); setRemoved(null); setNotice(t('applications.moved', { display: targets.find(display => displayId(display) === id)?.identity.friendlyName ?? '' })); }} />
-      <div className="setup-app-footer">
-        <button className="setup-app-remove" type="button" aria-label={t('applications.removeNamed', { name })} onClick={() => { setRemoved({ app, index }); onChange(applications.filter((_, i) => i !== index)); setNotice(t('applications.removed', { name })); }}>{t('applications.remove')}</button>
-      </div>
-      </div>
     </fieldset>;
   };
   const unassigned = applications.filter(app => !findApplicationDisplay(app.displayId, targets));
   return <div className="wizard-copy application-workspace">
-    {pickTarget ? <ProfileFilePicker onPick={add} onClose={() => setPickTarget(null)} /> : null}
+    {pickTarget ? <ProfileFilePicker alreadyAssigned={applications.map(app => app.executablePath)} onPick={add} onClose={() => setPickTarget(null)} /> : null}
     <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('launcher.title')} description={t('applications.intro')} />
     {launcher !== 'None' ? <div className="application-card"><p>{t('applications.legacy', { name: launcher })}</p><button type="button" className="secondary-button" disabled={disabled} onClick={removeLauncher}>{t('applications.remove')}</button></div> : null}
     <div className="setup-workspace-toolbar"><span>{t('applications.dragHint')}</span></div>
@@ -81,7 +101,7 @@ export function LauncherStep({ stepNumber, launcher, removeLauncher, application
           onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null); }}
           onDrop={event => {
             event.preventDefault();
-            const path = event.dataTransfer.getData('application/x-gameshell-app');
+            const path = event.dataTransfer.getData('application/x-profiled-app');
             if (!disabled && !picking && draggedPath === path) {
               const index = applications.findIndex(app => app.executablePath === path);
               if (index >= 0) { update(index, { displayId: displayId(display) }); setRemoved(null); setNotice(t('applications.moved', { display: display.identity.friendlyName })); }

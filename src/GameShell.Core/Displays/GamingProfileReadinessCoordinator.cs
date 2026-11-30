@@ -33,15 +33,6 @@ public sealed class GamingProfileReadinessCoordinator
         _displayDiscoveryStabilizationService = displayDiscoveryStabilizationService;
     }
 
-    public async Task<ModeResult?> CheckBeforeTransitionAsync(
-        AppSettings settings,
-        string? requestedProfileName,
-        CancellationToken cancellationToken)
-    {
-        var preparation = await PrepareBeforeTransitionAsync(settings, requestedProfileName, cancellationToken);
-        return preparation.BlockedResult;
-    }
-
     public async Task<GamingProfileTransitionPreparation> PrepareBeforeTransitionAsync(
         AppSettings settings,
         string? requestedProfileName,
@@ -104,7 +95,8 @@ public sealed class GamingProfileReadinessCoordinator
                 {
                     Status = ModeResultStatus.InvalidConfiguration,
                     CurrentState = ModeState.Error,
-                    Message = BuildPrecheckMessage(blockedTarget)
+                    Message = BuildPrecheckMessage(blockedTarget),
+                    DisplayIssue = BuildDisplayIssue(blockedTarget)
                 }
             };
         }
@@ -174,7 +166,8 @@ public sealed class GamingProfileReadinessCoordinator
         {
             Status = ModeResultStatus.InvalidConfiguration,
             CurrentState = ModeState.Error,
-            Message = BuildReadinessMessage(blockedTarget)
+            Message = BuildReadinessMessage(blockedTarget),
+            DisplayIssue = BuildDisplayIssue(blockedTarget)
         };
     }
 
@@ -288,6 +281,15 @@ public sealed class GamingProfileReadinessCoordinator
             ProfileDisplayReadiness.Ready
             or ProfileDisplayReadiness.ResolvableInactive
             or ProfileDisplayReadiness.Disabled));
+    }
+
+    private static ProfileDisplayIssue? BuildDisplayIssue(ProfileDisplayTargetReadiness? target)
+    {
+        if (target is null) return null;
+        var resolvedName = target.ResolvedTarget?.Identity.FriendlyName;
+        return new ProfileDisplayIssue(
+            string.IsNullOrWhiteSpace(resolvedName) ? target.SavedTarget.Identity.FriendlyName : resolvedName,
+            target.Reason);
     }
 
     private static string BuildPrecheckMessage(ProfileDisplayTargetReadiness? blockedTarget)

@@ -1,12 +1,6 @@
 import type { DisplayDeviceInfo, DisplayIdentity, DisplayLayoutProfile, DisplayLayoutSnapshot, DisplayModeInfo, GamingProfileDisplayTopology, ProfileDisplayTarget, RefreshPolicy } from '../../bridge/contracts';
 import { placeRectNextToTopology, rectFromPosition, rectsOverlap, type GeometryRect } from './geometry.ts';
 
-export function hasValidProfileRefresh(target: Pick<ProfileDisplayTarget, 'refreshRateNumerator' | 'refreshRateDenominator'>) {
-  return target.refreshRateNumerator > 0
-    && target.refreshRateDenominator > 0
-    && Number.isFinite(target.refreshRateNumerator / target.refreshRateDenominator);
-}
-
 export function getRefreshPolicy(target: Pick<ProfileDisplayTarget, 'refreshPolicy'>): RefreshPolicy {
   return target.refreshPolicy ?? 'AutoHighest';
 }
@@ -60,6 +54,11 @@ export function topologyFromLegacy(layout: DisplayLayoutSnapshot): GamingProfile
       orientation: display.orientation
     }))
   };
+}
+
+export function activeLayoutForSetup(snapshot: DisplayLayoutSnapshot): DisplayLayoutSnapshot | null {
+  const layout = { ...snapshot, displays: snapshot.displays.filter(display => display.isActive) };
+  return validateTopology(topologyFromLegacy(layout)).length === 0 ? layout : null;
 }
 
 export function normalizeCanvasTopology(topology: GamingProfileDisplayTopology): GamingProfileDisplayTopology {
@@ -201,10 +200,6 @@ export function isSameProfileDisplay(left: Pick<ProfileDisplayTarget, 'identity'
   return isSamePhysicalDisplay(left.identity, right.identity);
 }
 
-export function extractDisplayIdentities(layout: DisplayLayoutSnapshot) {
-  return layout.displays.map((display) => display.identity);
-}
-
 export function isSamePhysicalDisplay(left: DisplayIdentity, right: DisplayIdentity) {
   if (left.adapterLuid !== 0
     && right.adapterLuid !== 0
@@ -281,16 +276,4 @@ export function formatDisplayResolution(display: { width: number; height: number
   const width = display.width > 0 ? display.width : display.preferredWidth ?? 0;
   const height = display.height > 0 ? display.height : display.preferredHeight ?? 0;
   return width > 0 && height > 0 ? `${width} × ${height}` : (t ? t('profile.resolutionUnknown') : 'Resolution unknown');
-}
-
-export function formatDisplayRefresh(display: { refreshRateHz: number }, t?: TranslationLike) {
-  if (!display.refreshRateHz || display.refreshRateHz <= 0) {
-    return t ? t('profile.refreshUnknown') : 'Refresh unknown';
-  }
-
-  return `${formatNumber(display.refreshRateHz)} Hz`;
-}
-
-function formatNumber(value: number) {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2).replace(/\.?0+$/, '');
 }

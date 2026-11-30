@@ -1,10 +1,10 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+type HotkeyEvent = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'>;
 
-export function isClearHotkeyEvent(event: ReactKeyboardEvent<HTMLInputElement>) {
+export function isClearHotkeyEvent(event: HotkeyEvent) {
   return !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey && ['Backspace', 'Delete', 'Escape'].includes(event.key);
 }
 
-export function formatHotkey(event: ReactKeyboardEvent<HTMLInputElement>) {
+export function formatHotkey(event: HotkeyEvent) {
   const key = normalizeHotkeyKey(event.key, event.code);
   if (!key) {
     return null;
@@ -20,6 +20,13 @@ export function formatHotkey(event: ReactKeyboardEvent<HTMLInputElement>) {
   return modifiers.length === 0 ? null : [...modifiers, key].join('+');
 }
 
+const numpadOperators = new Map([
+  ['NumpadAdd', 'Add'],
+  ['NumpadSubtract', 'Subtract'],
+  ['NumpadMultiply', 'Multiply'],
+  ['NumpadDivide', 'Divide']
+]);
+
 function normalizeHotkeyKey(key: string, code: string) {
   if (['Control', 'Shift', 'Alt', 'Meta', 'OS'].includes(key)) {
     return null;
@@ -33,12 +40,33 @@ function normalizeHotkeyKey(key: string, code: string) {
     return code.slice(5);
   }
 
+  // With Num Lock off, these physical keys send navigation keys instead.
+  if (/^Numpad[0-9]$/.test(code) && /^[0-9]$/.test(key)) {
+    return `NumPad${code.slice(-1)}`;
+  }
+
+  if (code === 'NumpadDecimal' && (key === '.' || key === ',')) {
+    return 'Decimal';
+  }
+
+  const operator = numpadOperators.get(code);
+  if (operator) {
+    return operator;
+  }
+
+  if (code === 'Equal' && (key === '=' || key === '+')) {
+    return 'OemPlus';
+  }
+
+  if (code === 'Space' || key === ' ') {
+    return 'Space';
+  }
+
   if (key.length === 1) {
     return removeDiacritics(key).toUpperCase();
   }
 
   const aliases: Record<string, string> = {
-    ' ': 'Space',
     ArrowLeft: 'Left',
     ArrowRight: 'Right',
     ArrowUp: 'Up',
@@ -58,12 +86,7 @@ export function removeDiacritics(value: string) {
 }
 
 export function normalizeHotkeyValue(value: string) {
-  return removeDiacritics(value.trim()).toUpperCase();
-}
-
-export function isSameHotkey(left: string, right: string) {
-  const normalizedLeft = normalizeHotkeyValue(left);
-  return normalizedLeft.length > 0 && normalizedLeft === normalizeHotkeyValue(right);
+  return normalizeHotkeyForDisplay(value).toUpperCase();
 }
 
 export function normalizeHotkeyForDisplay(value: string) {

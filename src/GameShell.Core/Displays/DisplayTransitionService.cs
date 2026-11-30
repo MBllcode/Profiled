@@ -18,8 +18,6 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
     private readonly ILogger<DisplayTransitionService> _logger;
     private readonly IDisplayDiscoveryStabilizationService? _displayDiscoveryStabilizationService;
 
-    private DisplayLayoutSnapshot? _pendingTestRollbackLayout;
-
     public DisplayTransitionService(
         IDisplayQueryService queryService,
         IDisplayLayoutApplicationService layoutService,
@@ -114,15 +112,7 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
             return await EnterSingleDisplayGamingModeAsync(activeDisplays[0], profileName, cancellationToken);
         }
 
-        return await RunModeTransitionAsync(
-            GameShellMode.GamingProfile,
-            _ => Task.FromResult(gamingLayout),
-            actual => DisplayLayoutVerifier.MatchesSnapshot(gamingLayout, actual)
-                || DisplayLayoutVerifier.MatchesActiveDisplaySet(gamingLayout, actual),
-            cancellationToken,
-            verificationAttempts: MultiDisplayVerificationAttempts,
-            allowApplyWhenValidationFails: true,
-            profileName: profileName);
+        return await ApplyGamingLayoutAsync(gamingLayout, profileName, cancellationToken);
     }
 
     private async Task<DisplayTransitionResult> EnterSingleDisplayGamingModeAsync(
@@ -187,54 +177,6 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
         return await RestoreWorkLayoutAsync(state, candidates, cancellationToken);
     }
 
-    public async Task<DisplayTransitionResult> TestConsoleDisplayAsync(IReadOnlyCollection<DisplayIdentity>? consoleDisplays, CancellationToken cancellationToken = default)
-    {
-        if (consoleDisplays is null || consoleDisplays.Count == 0)
-        {
-            return DisplayTransitionResult.Fail("ConsoleDisplayMissing", "Najpierw wybierz ekrany profilu w ustawieniach.");
-        }
-
-        var current = await _queryService.CaptureCurrentLayoutAsync(cancellationToken);
-        return await StartConsoleTestAsync(current, consoleDisplays, cancellationToken);
-    }
-
-    public Task<DisplayTransitionResult> TestConsoleDisplayAsync(DisplayIdentity? consoleDisplay, CancellationToken cancellationToken = default)
-    {
-        return TestConsoleDisplayAsync(consoleDisplay is null ? null : [consoleDisplay], cancellationToken);
-    }
-
-    public async Task<DisplayTransitionResult> TestGamingLayoutAsync(DisplayLayoutSnapshot? gamingLayout, CancellationToken cancellationToken = default)
-    {
-        if (gamingLayout is null)
-        {
-            return DisplayTransitionResult.Fail("GamingLayoutMissing", "Najpierw zapisz układ profilu gamingowego.");
-        }
-
-        var current = await _queryService.CaptureCurrentLayoutAsync(cancellationToken);
-        return await StartTestAsync(current, gamingLayout, actual => DisplayLayoutVerifier.MatchesSnapshot(gamingLayout, actual), cancellationToken);
-    }
-
-    public Task<DisplayTransitionResult> ConfirmPendingTestAsync(CancellationToken cancellationToken = default)
-    {
-        _pendingTestRollbackLayout = null;
-        return Task.FromResult(DisplayTransitionResult.Ok("Układ ekranów zachowany."));
-    }
-
-    public async Task<DisplayTransitionResult> RestorePendingTestAsync(CancellationToken cancellationToken = default)
-    {
-        if (_pendingTestRollbackLayout is null)
-        {
-            return DisplayTransitionResult.Fail("NoPendingTest", "Nie ma aktywnego testu ekranów.");
-        }
-
-        var rollback = _pendingTestRollbackLayout;
-        _pendingTestRollbackLayout = null;
-        var result = await _layoutService.ApplyLayoutAsync(rollback, cancellationToken);
-        return result.Success
-            ? DisplayTransitionResult.Ok("Przywrócono poprzedni układ ekranów.")
-            : DisplayTransitionResult.Fail("RollbackFailed", result.Message);
-    }
-
     public async Task<DisplayTransitionResult> RestorePreviousLayoutAsync(CancellationToken cancellationToken = default)
     {
         var state = await _runtimeStateService.LoadAsync(cancellationToken);
@@ -249,63 +191,42 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
             : DisplayTransitionResult.Fail("RestorePreviousFailed", result.Message);
     }
 
-    private async Task<DisplayTransitionResult> RunModeTransitionAsync(
-        GameShellMode targetMode,
-        Func<DisplayLayoutSnapshot, Task<DisplayLayoutSnapshot>> buildTargetLayout,
-        Func<DisplayLayoutSnapshot, bool> verify,
-        CancellationToken cancellationToken,
-        bool captureWorkReturnLayout = true,
-        int verificationAttempts = VerificationAttempts,
-        bool allowApplyWhenValidationFails = false,
-        string? profileName = null)
+    private async Task<DisplayTransitionResult> ApplyGamingLayoutAsync(
+        DisplayLayoutSnapshot target,
+        string? profileName,
+        CancellationToken cancellationToken)
     {
         var state = await _runtimeStateService.LoadAsync(cancellationToken);
         var current = await _queryService.CaptureCurrentLayoutAsync(cancellationToken);
-        var target = await buildTargetLayout(current);
         LogDisplayTransitionRequest(profileName, current, target, current);
 
-        if (DisplayLayoutVerifier.MatchesSnapshot(target, current)
-            && targetMode != GameShellMode.GamingProfile)
-        {
-            state.CurrentMode = targetMode;
-            await _runtimeStateService.SaveAsync(state, cancellationToken);
-            return DisplayTransitionResult.Ok();
-        }
-
         state.PreviousDisplayLayout = current;
-        if (captureWorkReturnLayout && targetMode == GameShellMode.GamingProfile)
-        {
-            EnsureWorkReturnLayout(state, current);
-        }
-
+        EnsureWorkReturnLayout(state, current);
         await _runtimeStateService.SaveAsync(state, cancellationToken);
 
-        var validate = await _layoutService.ValidateLayoutAsync(target, cancellationToken);
-        if (!validate.Success)
+        var apply = await _layoutService.ApplyLayoutAsync(target, cancellationToken);
+        if (apply.ValidationFailed)
         {
-            if (!allowApplyWhenValidationFails)
-            {
-                return await RollBackAsync(state, "ValidateFailed", validate.Message, cancellationToken);
-            }
-
             _logger.LogWarning(
-                "Display layout validation failed for {TargetMode}, trying direct apply fallback. Message: {Message}",
-                targetMode,
-                validate.Message);
+                "Gaming profile layout validation failed, retrying. Message: {Message}",
+                apply.Message);
+            apply = await _layoutService.ApplyLayoutAsync(target, cancellationToken);
         }
 
-        var apply = await _layoutService.ApplyLayoutAsync(target, cancellationToken);
         if (!apply.Success)
         {
-            return await RollBackAsync(state, "ApplyFailed", apply.Message, cancellationToken);
+            return await RollBackAsync(state, apply.ValidationFailed ? "ValidateFailed" : "ApplyFailed", apply.Message, cancellationToken);
         }
 
-        if (!await WaitForLayoutAsync(verify, targetMode.ToString(), cancellationToken, verificationAttempts))
+        if (!await WaitForLayoutAsync(
+            actual => DisplayLayoutVerifier.MatchesSnapshot(target, actual)
+                || DisplayLayoutVerifier.MatchesActiveDisplaySet(target, actual),
+            nameof(GameShellMode.GamingProfile), cancellationToken, MultiDisplayVerificationAttempts))
         {
             return await RollBackAsync(state, "VerificationFailed", "Nie udało się potwierdzić docelowego układu ekranów.", cancellationToken);
         }
 
-        state.CurrentMode = targetMode;
+        state.CurrentMode = GameShellMode.GamingProfile;
         await _runtimeStateService.SaveAsync(state, cancellationToken);
         return DisplayTransitionResult.Ok(targetLayout: target);
     }
@@ -471,17 +392,10 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
                 return DisplayTransitionResult.Ok();
             }
 
-            var validate = await _layoutService.ValidateLayoutAsync(candidate, cancellationToken);
-            if (!validate.Success)
-            {
-                _logger.LogWarning("WORK MODE TRANSITION [{TransitionId}] display candidate {CandidateIndex} VALIDATION FAILED: {Message}", WorkModeTransitionContext.CurrentId ?? "-", candidateIndex + 1, validate.Message);
-                continue;
-            }
-
             var apply = await _layoutService.ApplyLayoutAsync(candidate, cancellationToken);
             if (!apply.Success)
             {
-                _logger.LogWarning("WORK MODE TRANSITION [{TransitionId}] display candidate {CandidateIndex} APPLY FAILED: {Message}", WorkModeTransitionContext.CurrentId ?? "-", candidateIndex + 1, apply.Message);
+                _logger.LogWarning("WORK MODE TRANSITION [{TransitionId}] display candidate {CandidateIndex} {Stage} FAILED: {Message}", WorkModeTransitionContext.CurrentId ?? "-", candidateIndex + 1, apply.ValidationFailed ? "VALIDATION" : "APPLY", apply.Message);
                 continue;
             }
 
@@ -499,71 +413,6 @@ public sealed class DisplayTransitionService : IDisplayTransitionService, IDispl
         return DisplayTransitionResult.Fail(
             "WorkLayoutRestoreFailed",
             "Nie udalo sie przywrocic ukladu Work. Sprawdz, czy monitory sa nadal podlaczone.");
-    }
-
-    private async Task<DisplayTransitionResult> StartTestAsync(
-        DisplayLayoutSnapshot current,
-        DisplayLayoutSnapshot target,
-        Func<DisplayLayoutSnapshot, bool> verify,
-        CancellationToken cancellationToken)
-    {
-        if (_pendingTestRollbackLayout is not null)
-        {
-            await _layoutService.ApplyLayoutAsync(_pendingTestRollbackLayout, cancellationToken);
-        }
-
-        _pendingTestRollbackLayout = current;
-        var validate = await _layoutService.ValidateLayoutAsync(target, cancellationToken);
-        if (!validate.Success)
-        {
-            _pendingTestRollbackLayout = null;
-            return DisplayTransitionResult.Fail("ValidateFailed", validate.Message);
-        }
-
-        var apply = await _layoutService.ApplyLayoutAsync(target, cancellationToken);
-        if (!apply.Success)
-        {
-            var rollback = await RestorePendingTestAsync(cancellationToken);
-            return DisplayTransitionResult.Fail("ApplyFailed", apply.Message, rollback.Success);
-        }
-
-        if (!await WaitForLayoutAsync(verify, "display test", cancellationToken))
-        {
-            var rollback = await RestorePendingTestAsync(cancellationToken);
-            return DisplayTransitionResult.Fail("VerificationFailed", "Nie udało się potwierdzić docelowego układu ekranów.", rollback.Success);
-        }
-
-        return DisplayTransitionResult.Ok("Test ekranów aktywny. Zachowaj układ albo przywróć poprzedni.");
-    }
-
-    private async Task<DisplayTransitionResult> StartConsoleTestAsync(
-        DisplayLayoutSnapshot current,
-        IReadOnlyCollection<DisplayIdentity> consoleDisplays,
-        CancellationToken cancellationToken)
-    {
-        if (_pendingTestRollbackLayout is not null)
-        {
-            await _layoutService.ApplyLayoutAsync(_pendingTestRollbackLayout, cancellationToken);
-        }
-
-        _pendingTestRollbackLayout = current;
-        var apply = await _layoutService.ActivateOnlyAsync(consoleDisplays, cancellationToken);
-        if (!apply.Success)
-        {
-            var rollback = await RestorePendingTestAsync(cancellationToken);
-            return DisplayTransitionResult.Fail("ApplyFailed", apply.Message, rollback.Success);
-        }
-
-        if (!await WaitForLayoutAsync(
-            actual => DisplayLayoutVerifier.IsConsoleLayout(actual, consoleDisplays),
-            "Console test",
-            cancellationToken))
-        {
-            var rollback = await RestorePendingTestAsync(cancellationToken);
-            return DisplayTransitionResult.Fail("VerificationFailed", "Nie udalo sie potwierdzic docelowego ukladu ekranow.", rollback.Success);
-        }
-
-        return DisplayTransitionResult.Ok("Test ekranow aktywny. Zachowaj uklad albo przywroc poprzedni.");
     }
 
     private async Task<bool> WaitForLayoutAsync(

@@ -11,7 +11,6 @@ using GameShell.Desktop.Windowing;
 using GameShell.Windows.Applications;
 using GameShell.Windows.Desktop;
 using GameShell.Desktop.Logging;
-using GameShell.Windows.Detection;
 using GameShell.Windows.Displays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -60,7 +59,6 @@ internal static class ServiceRegistration
         services.AddSingleton<IModeCommandService, ModeCommandService>();
         services.AddSingleton<StartupReconciliationService>();
         services.AddSingleton<RemoteControlHost>();
-        services.AddSingleton<IDependencyDetectionService, DependencyDetectionService>();
         services.AddSingleton<IWindowsIntegrationService, WindowsIntegrationService>();
         services.AddSingleton<SdlControllerShortcutService>();
         services.AddSingleton<WebViewBridge>();

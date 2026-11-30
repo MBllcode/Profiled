@@ -63,12 +63,12 @@ export function useControllerCapture({
   function applyStatus(nextStatus: ControllerStatusInfo) {
     const normalizedStatus = normalizeControllerStatus(nextStatus);
     if (normalizedStatus.sequenceNumber < sequenceRef.current) {
-      console.info(`[GameShell] Ignored stale controller status #${normalizedStatus.sequenceNumber}; current #${sequenceRef.current}`);
+      console.info(`[Profiled] Ignored stale controller status #${normalizedStatus.sequenceNumber}; current #${sequenceRef.current}`);
       return status;
     }
 
     sequenceRef.current = normalizedStatus.sequenceNumber;
-    console.info(`[GameShell] UI controller status updated #${normalizedStatus.sequenceNumber} Connected=${normalizedStatus.isConnected} Family=${detectControllerFamily(normalizedStatus.deviceName)}`);
+    console.info(`[Profiled] UI controller status updated #${normalizedStatus.sequenceNumber} Connected=${normalizedStatus.isConnected} Family=${detectControllerFamily(normalizedStatus.deviceName)}`);
     const wasCapturing = captureActiveRef.current;
     captureActiveRef.current = isControllerCapturePhase(normalizedStatus.capturePhase);
     if (normalizedStatus.controllerCount > 0) setNotice(null);
@@ -143,7 +143,7 @@ export function useControllerCapture({
         const nextStatus = await sendBridgeCommand<ControllerStatusInfo>('getControllerStatus');
         if (!disposed) {
           const normalizedStatus = applyStatus(nextStatus);
-          console.info(`[GameShell] UI capture phase: ${normalizedStatus.capturePhase}`);
+          console.info(`[Profiled] UI capture phase: ${normalizedStatus.capturePhase}`);
         }
       } catch {
         // Push events remain the primary path; polling is a short-lived recovery path.

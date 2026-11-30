@@ -1,28 +1,19 @@
 export type BridgeCommand =
   | 'getStatus'
   | 'getSettings'
+  | 'setAboutLabel'
+  | 'closeAbout'
+  | 'openAboutRepository'
+  | 'getProfileItemIcons'
+  | 'getProfilePickerIcons'
   | 'saveSettings'
-  | 'getDependencies'
   | 'getDisplays'
   | 'getDisplayModes'
   | 'captureDisplayLayout'
-  | 'saveConsoleDisplay'
-  | 'saveConsoleDisplays'
-  | 'saveGamingDisplays'
-  | 'captureGamingLayout'
-  | 'capturePrimaryGamingLayout'
-  | 'setActiveGamingProfile'
-  | 'clearGamingLayout'
-  | 'testConsoleDisplay'
-  | 'testGamingLayout'
-  | 'confirmDisplayTest'
-  | 'restoreDisplayTest'
-  | 'restorePreviousDisplayLayout'
-  | 'openDependencyDownloadPage'
   | 'selectProfileExecutable'
+  | 'getProfileApplicationSuggestions'
   | 'searchProfileFiles'
   | 'validateProfileFile'
-  | 'selectDependencyPath'
   | 'setHotkeyCaptureActive'
   | 'startControllerShortcutCapture'
   | 'cancelControllerShortcutCapture'
@@ -31,6 +22,14 @@ export type BridgeCommand =
   | 'enterGameShell'
   | 'enterGameShellWithProfile'
   | 'enterWorkMode';
+
+export type AppAboutInfo = {
+  name: string;
+  version: string;
+  repositoryUrl: string | null;
+  license: string;
+  copyright: string;
+};
 
 export type ModeState = 'Unknown' | 'WorkMode' | 'GameShell' | 'SwitchingToConsole' | 'SwitchingToWork' | 'Error';
 
@@ -50,6 +49,8 @@ export interface AppStatus {
   state: ModeState;
   currentMode: string | null;
   sessionState: string | null;
+  sessionActivatedAt: string | null;
+  sessionError: string | null;
   isBusy: boolean;
   displayMode: string;
   selectedConsoleDisplay: string | null;
@@ -254,14 +255,9 @@ export interface GamingProfileConfiguration {
   controllerShortcut: ControllerShortcutSettings | null;
 }
 
-export interface DependencyStatus {
-  name: string;
-  isRequired: boolean;
-  isDetected: boolean;
-  detectedPath: string | null;
-  version: string | null;
-  message: string;
-  downloadUrl: string | null;
+export interface ProfileDisplayIssue {
+  displayName: string;
+  reason: string;
 }
 
 export interface ModeResult {
@@ -269,15 +265,9 @@ export interface ModeResult {
   currentState: ModeState;
   message: string;
   warning?: string | null;
+  displayIssue?: ProfileDisplayIssue | null;
   durationMs: number;
   success: boolean;
-}
-
-export interface DisplayTransitionResult {
-  success: boolean;
-  rolledBack: boolean;
-  errorCode: string | null;
-  userMessage: string | null;
 }
 
 export interface AppSettings {

@@ -1,8 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { UiIcon } from '../../../shared/ui/UiPrimitives';
+import { useEffect, useId, useRef, useState, type DragEventHandler, type ReactNode } from 'react';
 
-export function MoveApplicationMenu({ label, targets, disabled, onMove }: {
-  label: string; targets: { id: string; name: string }[]; disabled: boolean; onMove: (id: string) => void;
+export function MoveApplicationMenu({ label, name, title, targets, disabled, onMove, onDragStart, onDragEnd, children }: {
+  label: string;
+  name: string;
+  title: string;
+  targets: { id: string; name: string }[];
+  disabled: boolean;
+  onMove: (id: string) => void;
+  onDragStart: DragEventHandler<HTMLElement>;
+  onDragEnd: DragEventHandler<HTMLElement>;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -16,9 +23,15 @@ export function MoveApplicationMenu({ label, targets, disabled, onMove }: {
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
+  if (!targets.length) {
+    return <span className="setup-app-identity" title={title} draggable={!disabled} onDragStart={onDragStart} onDragEnd={onDragEnd}>{children}</span>;
+  }
+
   return <div ref={root} className="app-move-menu" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
-    <button ref={trigger} className="setup-app-move" type="button" disabled={disabled || !targets.length} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
-      onClick={() => setOpen(value => !value)} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}>{label}<UiIcon name="chevronDown" size={14} /></button>
+    <button ref={trigger} className="setup-app-identity" type="button" title={title} disabled={disabled} draggable={!disabled}
+      aria-label={`${name}, ${label}`} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+      onDragStart={event => { setOpen(false); onDragStart(event); }} onDragEnd={onDragEnd}
+      onClick={() => setOpen(value => !value)} onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}>{children}</button>
     {open ? <div ref={menu} id={id} role="menu" aria-label={label} className="app-move-options" onKeyDown={event => {
       const buttons = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
       const current = buttons.indexOf(document.activeElement as HTMLButtonElement);

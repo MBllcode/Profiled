@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyEdgeSnap, canvasToTopology, computeTopologyBounds, createCanvasTransform, getDockingGuides, placeRectNextToTopology, rectFromPosition, rectsOverlap, resolveCollision, topologyToCanvas } from '../src/features/displays/geometry.ts';
-import { getProfileTopology, getRefreshPolicy, getRefreshSelectionState, getTopologyEditorErrors, normalizeTopologyPrimary, profileTargetForAddition, profileTargetFromDisplay, topologyFromLegacy, topologyToLegacy, validateTopology } from '../src/features/displays/displayTopology.ts';
+import { activeLayoutForSetup, getProfileTopology, getRefreshPolicy, getRefreshSelectionState, getTopologyEditorErrors, normalizeTopologyPrimary, profileTargetForAddition, profileTargetFromDisplay, topologyFromLegacy, topologyToLegacy, validateTopology } from '../src/features/displays/displayTopology.ts';
 import type { DisplayDeviceInfo, DisplayIdentity, DisplayLayoutSnapshot, DisplayModeInfo, GamingProfileDisplayTopology, ProfileDisplayTarget } from '../src/bridge/contracts.ts';
 
 function identity(name: string): DisplayIdentity {
@@ -12,6 +12,16 @@ function identity(name: string): DisplayIdentity {
 function topology(count: number): GamingProfileDisplayTopology {
   return { displays: Array.from({ length: count }, (_, index) => ({ identity: identity(`DISPLAY-${index}`), enabled: true, isPrimary: index === 0, positionX: index === 0 ? 0 : -index * 1920, positionY: index * 100, width: 1920, height: 1080, refreshRateNumerator: 60, refreshRateDenominator: 1, orientation: 'Identity' })) };
 }
+
+test('first-run capture preserves the active arrangement and excludes inactive monitors', () => {
+  const layout = topologyToLegacy(topology(2), []);
+  const inactive = { ...layout.displays[1], identity: identity('TV'), isActive: false, width: 0, height: 0 };
+  const captured = { ...layout, displays: [...layout.displays, inactive] };
+  assert.deepEqual(activeLayoutForSetup(captured), layout);
+  assert.equal(captured.displays.length, 3);
+  assert.equal(activeLayoutForSetup({ ...layout, displays: [inactive] }), null);
+  assert.equal(activeLayoutForSetup({ ...layout, displays: [{ ...layout.displays[0], width: 0 }] }), null);
+});
 
 test('supports topologies with more than five displays', () => {
   assert.equal(validateTopology(topology(1)).length, 0);

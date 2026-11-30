@@ -5,7 +5,7 @@ import type { SettingsPayloadOverrides } from '../../settings/buildSettingsPaylo
 import type { SetupMode } from '../setupFlow';
 import type { BootstrapRoute } from '../setupRouting';
 
-export type PendingNavigationAction = 'goBack' | 'goNext' | 'returnToDashboard' | 'skipProfile';
+export type PendingNavigationAction = 'goBack' | 'goNext' | 'returnToDashboard';
 export type OverwriteProfileAction = 'next' | 'save' | 'save-then-continue';
 export type SetupStepId = string;
 
@@ -33,8 +33,6 @@ type UseSetupNavigationOptions = {
   resolveStepIndex: (stepId: SetupStepId) => number;
   applySettingsToState: (settings: AppSettings) => void;
   resetDisplayProfileDraft: () => void;
-  resetFirstRunProfile: () => void;
-  hasFirstRunProfile: boolean;
   setPendingNavigationAction: Dispatch<SetStateAction<PendingNavigationAction | null>>;
   setPendingOverwriteProfileAction: Dispatch<SetStateAction<OverwriteProfileAction | null>>;
   setShowOverwriteProfileDialog: (value: boolean) => void;
@@ -103,7 +101,7 @@ export function useSetupNavigation(options: UseSetupNavigationOptions) {
       setStepIndex(nextIndex);
       if (setupMode === 'CreateProfile') setHasAdvancedInCreateProfileFlow(true);
     }
-    setMessage(setupMode === 'FirstRun' ? t('setup.ready') : t('setup.continueLater'));
+    setMessage(setupMode === 'FirstRun' ? '' : t('setup.continueLater'));
   }
 
   async function continueFromGamingDisplayStep(allowOverwrite: boolean) {
@@ -113,33 +111,13 @@ export function useSetupNavigation(options: UseSetupNavigationOptions) {
       setStepIndex(nextIndex);
       if (setupMode === 'CreateProfile') setHasAdvancedInCreateProfileFlow(true);
     }
-    setMessage(setupMode === 'FirstRun' ? t('setup.ready') : t('setup.continueLater'));
+    setMessage(t('setup.continueLater'));
   }
 
   async function executeNavigation(action: PendingNavigationAction) {
-    if (action === 'skipProfile') {
-      if (setupMode === 'FirstRun' && currentStepId === 'gaming-display') {
-        options.resetFirstRunProfile();
-        resetDisplayProfileDraft();
-        setError(null);
-        setStepIndex(resolveStepIndex('app-behaviour'));
-      }
-      return;
-    }
     if (action === 'goBack') {
       setError(null);
-      const profileStepIndex = resolveStepIndex('gaming-display');
-      const previousIndex = setupMode === 'FirstRun' && currentStepId === 'app-behaviour' && !options.hasFirstRunProfile
-        ? profileStepIndex
-        : activeStepIndexes[resolvedFlowPosition - 1];
-      if (setupMode === 'FirstRun' && typeof previousIndex === 'number'
-        && stepIndex >= profileStepIndex && previousIndex <= profileStepIndex) {
-        options.resetFirstRunProfile();
-        resetDisplayProfileDraft();
-        setShowOverwriteProfileDialog(false);
-        setPendingOverwriteProfileAction(null);
-        setMessage('');
-      }
+      const previousIndex = activeStepIndexes[resolvedFlowPosition - 1];
       if (typeof previousIndex === 'number') setStepIndex(previousIndex);
       return;
     }
@@ -191,7 +169,7 @@ export function useSetupNavigation(options: UseSetupNavigationOptions) {
     }
     const nextIndex = activeStepIndexes[resolvedFlowPosition + 1];
     if (typeof nextIndex === 'number') setStepIndex(nextIndex);
-    setMessage(setupMode === 'FirstRun' ? t('setup.ready') : t('setup.continueLater'));
+    setMessage(t('setup.continueLater'));
   }
 
   async function handleUnsavedDialogSave() {

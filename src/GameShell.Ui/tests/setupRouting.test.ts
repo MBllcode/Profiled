@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getSetupSteps } from '../src/features/setup/setupFlow.ts';
+import { getSetupSteps, resolveSetupStep, steps } from '../src/features/setup/setupFlow.ts';
 import { assertSetupStateInvariants, canContinueWorkingProfile, resolveBootstrapState, resolveDashboardSetupMode, resolveInitialRoute, resolvePersistedCompletion, resolvePostSaveSetupComplete, resolveSaveCompletion, resolveWorkingProfileName } from '../src/features/setup/setupRouting.ts';
 
 test('hydrated existing configuration opens Dashboard', () => {
@@ -30,8 +30,19 @@ test('profile setup modes do not expose global settings', () => {
   assert.equal(profileStepIds.includes('app-behaviour'), false);
 });
 
-test('FirstRun exposes all global sections', () => {
-  assert.deepEqual(getSetupSteps('FirstRun').map((step) => step.id), ['welcome', 'work-display', 'work-behaviour', 'work-shortcuts', 'gaming-display', 'launcher', 'profile-behaviour', 'controller', 'app-behaviour', 'finish']);
+test('FirstRun moves from language and layout to summary', () => {
+  assert.deepEqual(getSetupSteps('FirstRun').map((step) => step.id), ['welcome', 'work-display', 'summary']);
+});
+
+test('FirstRun optional editors use the summary position without entering the stepper', () => {
+  for (const id of ['work-shortcuts', 'app-behaviour'] as const) {
+    const { currentStep, activeSteps, activeStepIndexes, resolvedFlowPosition } = resolveSetupStep('FirstRun', steps.findIndex(step => step.id === id));
+    assert.equal(currentStep.id, id);
+    assert.equal(activeSteps[resolvedFlowPosition].id, 'summary');
+    assert.equal(steps[activeStepIndexes[resolvedFlowPosition - 1]].id, 'work-display');
+  }
+  assert.equal(resolveSetupStep('FirstRun', -1).currentStep.id, 'welcome');
+  assert.equal(resolveSetupStep('EditGlobal', steps.findIndex(step => step.id === 'summary')).currentStep.id, 'work-display');
 });
 
 test('Dashboard global settings remain separate from profile setup', () => {

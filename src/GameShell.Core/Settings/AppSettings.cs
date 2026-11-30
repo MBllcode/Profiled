@@ -148,6 +148,7 @@ public class GameShellSettings
     public bool BringLauncherToForeground { get; set; } = true;
     public List<string> ProtectedProcessNames { get; set; } =
     [
+        "Profiled",
         "GameShell",
         "GameShell.Desktop",
         "explorer",
@@ -221,7 +222,7 @@ public sealed class StartupSettings
 }
 
 /// <summary>
-/// Selects the target GameShell converges to after sign-in. AlwaysWorkMode is
+/// Selects the target Profiled converges to after sign-in. AlwaysWorkMode is
 /// intentionally zero/default to preserve the historical Work Mode startup behavior.
 /// </summary>
 public enum StartupBehavior

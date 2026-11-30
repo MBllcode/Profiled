@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import i18n from './i18n/i18n';
 import { App } from './app/App';
+import { AboutDialog } from './app/AboutDialog';
 import './styles/fonts.css';
 import './styles.css';
 
@@ -74,7 +75,7 @@ function StartupErrorScreen({ message }: { message: string }) {
         <div className="setup-main">
           <header className="masthead">
             <div>
-                <h1 id="app-title">GameShell</h1>
+                <h1 id="app-title">Profiled</h1>
               <p className="intro">{t('app.startupError')}</p>
             </div>
             <span className="status-pill has-error">{t('app.error')}</span>
@@ -94,6 +95,7 @@ createRoot(root).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>
       <BootstrapApp />
+      <AboutDialog />
     </I18nextProvider>
   </StrictMode>
 );

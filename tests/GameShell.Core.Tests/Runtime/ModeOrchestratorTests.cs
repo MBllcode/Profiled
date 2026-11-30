@@ -422,6 +422,7 @@ public sealed class ModeOrchestratorTests
 
         Assert.Equal(ModeResultStatus.InvalidConfiguration, result.Status);
         Assert.Contains("zapisany tryb profilu", result.Message);
+        Assert.Equal(new ProfileDisplayIssue("S90F", ProfileDisplayReadinessReason.ExpectedModeUnavailable), result.DisplayIssue);
         Assert.Equal(0, display.GamingCount);
     }
 
@@ -719,30 +720,6 @@ public sealed class ModeOrchestratorTests
             }
 
             return WorkModeResult;
-        }
-
-        public Task<DisplayTransitionResult> TestConsoleDisplayAsync(
-            DisplayIdentity? consoleDisplay,
-            CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(DisplayTransitionResult.Ok());
-        }
-
-        public Task<DisplayTransitionResult> TestGamingLayoutAsync(
-            DisplayLayoutSnapshot? gamingLayout,
-            CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(DisplayTransitionResult.Ok());
-        }
-
-        public Task<DisplayTransitionResult> ConfirmPendingTestAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(DisplayTransitionResult.Ok());
-        }
-
-        public Task<DisplayTransitionResult> RestorePendingTestAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(DisplayTransitionResult.Ok());
         }
 
         public Task<DisplayTransitionResult> RestorePreviousLayoutAsync(CancellationToken cancellationToken = default)

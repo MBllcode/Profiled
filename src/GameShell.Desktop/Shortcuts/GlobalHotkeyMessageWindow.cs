@@ -7,7 +7,6 @@ internal sealed class GlobalHotkeyMessageWindow : IDisposable
 {
     private const int WmHotkey = 0x0312;
     private const int WmNccreate = 0x0081;
-    private const int GwlpUserdata = -21;
     private static readonly IntPtr HwndMessage = new(-3);
     private static readonly NativeMethods.WndProc WindowProcedure = StaticWindowProcedure;
     private static readonly Dictionary<IntPtr, GlobalHotkeyMessageWindow> Instances = [];
@@ -21,7 +20,7 @@ internal sealed class GlobalHotkeyMessageWindow : IDisposable
         _windowProcedure = WindowProcedure;
         HotkeyPressed = hotkeyPressed;
         _moduleHandle = NativeMethods.GetModuleHandle(null);
-        _className = $"GameShell.GlobalHotkeys.{Environment.ProcessId}";
+        _className = $"Profiled.GlobalHotkeys.{Environment.ProcessId}";
 
         var windowClass = new NativeMethods.WndClassEx
         {
@@ -40,7 +39,7 @@ internal sealed class GlobalHotkeyMessageWindow : IDisposable
         Handle = NativeMethods.CreateWindowEx(
             0,
             _className,
-            "GameShell.GlobalHotkeys",
+            "Profiled.GlobalHotkeys",
             0,
             0,
             0,

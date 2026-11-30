@@ -11,7 +11,6 @@ using GameShell.Desktop.Hosting;
 using System.Windows;
 using System.Windows.Threading;
 using GameShell.Desktop.Logging;
-using GameShell.Windows.Detection;
 using GameShell.Windows.Displays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -70,7 +69,7 @@ public partial class App : System.Windows.Application
         _displayDiscoveryCoordinator = _serviceProvider.GetRequiredService<DisplayDiscoveryCoordinator>();
         _displayDiscoveryCoordinator.StateChanged += OnDisplayDiscoveryStateChanged;
         _commandHost = new SingleInstanceCommandHost(Dispatcher);
-        _logger.LogInformation("GameShell starting. Args: {Args}", string.Join(' ', e.Args));
+        _logger.LogInformation("Profiled starting. Args: {Args}", string.Join(' ', e.Args));
 
         _settingsService = _serviceProvider.GetRequiredService<ISettingsService>();
         _modeCommandService = _serviceProvider.GetRequiredService<IModeCommandService>();

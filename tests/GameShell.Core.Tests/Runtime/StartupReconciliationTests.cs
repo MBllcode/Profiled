@@ -327,6 +327,7 @@ public sealed class StartupReconciliationTests
 
     private sealed class FakeSessionManager : IProfileSessionManager
     {
+        public event EventHandler? StateChanged { add { } remove { } }
         public int WorkCalls { get; private set; }
         public List<string> ProfileCalls { get; } = [];
         public ProfileSessionSnapshot GetSnapshot() => new();

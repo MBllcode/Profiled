@@ -43,14 +43,14 @@ test('saved mixed profiles have independent applications and coherent launch fla
   assert.equal(behaviour.startLauncher, true, 'building a payload must not mutate shared drafts');
 });
 
-test('first run establishes a baseline before offering any profile', () => {
+test('profile creation begins from the dashboard after first run', () => {
   const ids = getSetupSteps('FirstRun').map(step => step.id);
-  assert.ok(ids.indexOf('work-display') < ids.indexOf('gaming-display'));
-  assert.ok(ids.indexOf('work-shortcuts') < ids.indexOf('gaming-display'));
+  assert.equal(ids.includes('gaming-display'), false);
+  assert.equal(getSetupSteps('CreateProfile')[0]?.id, 'gaming-display');
   assert.equal(formatSessionState('ProfileActive'), 'profile active');
   for (const locale of ['en', 'pl'] as const) {
     const copy = getResourceBundle(locale);
-    assert.ok(copy['setup.skipProfile']);
+    assert.ok(copy['setup.saveReturnLayout']);
     assert.ok(copy['launcher.none']);
     assert.ok(copy['launcher.noApplication']);
   }

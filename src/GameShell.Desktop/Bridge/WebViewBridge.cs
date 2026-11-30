@@ -1,12 +1,11 @@
-using GameShell.Core.Applications;
 using GameShell.Core.Displays;
+using GameShell.Core.Profiles;
 using GameShell.Core.Runtime;
 using GameShell.Core.Settings;
 using GameShell.Desktop.Displays;
 using GameShell.Desktop.Hosting;
 using GameShell.Desktop.Shortcuts;
 using System.IO;
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows;
@@ -18,6 +17,7 @@ namespace GameShell.Desktop.Bridge;
 public sealed class WebViewBridge
 {
     private CoreWebView2? _coreWebView;
+    private readonly Lazy<AppAboutInfo> _aboutInfo = new(AppAboutInfo.Read);
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -27,15 +27,17 @@ public sealed class WebViewBridge
 
     private readonly IModeCommandService _modeCommandService;
     private readonly ISettingsService _settingsService;
-    private readonly IDependencyDetectionService _dependencyDetectionService;
-    private readonly IDisplayTransitionService _displayTransitionService;
     private readonly IWindowsIntegrationService _windowsIntegrationService;
     private readonly DisplayDiscoveryCoordinator _displayDiscoveryCoordinator;
     private readonly ITransientOperationStateService _transientOperationStateService;
+    private readonly IProfileSessionManager _profileSessionManager;
     private readonly WebViewDisplayCommandHandler _displayCommandHandler;
     private readonly WebViewCommandRouter _commandRouter;
     private readonly ILogger<WebViewBridge> _logger;
     private readonly Lock _controllerNotificationSync = new();
+    private string[] _profilePickerSuggestionPaths = [];
+    private readonly Queue<string[]> _profilePickerSearchBatches = new();
+    private readonly HashSet<string> _validatedProfileFiles = new(StringComparer.OrdinalIgnoreCase);
     private SdlControllerShortcutService? _controllerShortcutService;
     private bool _hasControllerNotification;
     private bool _lastControllerConnected;
@@ -44,30 +46,24 @@ public sealed class WebViewBridge
     public WebViewBridge(
         IModeCommandService modeCommandService,
         ISettingsService settingsService,
-        IDependencyDetectionService dependencyDetectionService,
         IDisplayQueryService displayQueryService,
         DisplayDiscoveryCoordinator displayDiscoveryCoordinator,
-        IDisplayTransitionService displayTransitionService,
         IWindowsIntegrationService windowsIntegrationService,
         ITransientOperationStateService transientOperationStateService,
+        IProfileSessionManager profileSessionManager,
         ILogger<WebViewBridge> logger,
         ILoggerFactory loggerFactory)
     {
         _modeCommandService = modeCommandService;
         _settingsService = settingsService;
-        _dependencyDetectionService = dependencyDetectionService;
-        _displayTransitionService = displayTransitionService;
         _windowsIntegrationService = windowsIntegrationService;
         _displayDiscoveryCoordinator = displayDiscoveryCoordinator;
         _transientOperationStateService = transientOperationStateService;
+        _profileSessionManager = profileSessionManager;
         _displayCommandHandler = new WebViewDisplayCommandHandler(
-            settingsService,
             displayQueryService,
             displayDiscoveryCoordinator,
-            displayTransitionService,
-            windowsIntegrationService,
-            loggerFactory.CreateLogger<WebViewDisplayCommandHandler>(),
-            SaveAndApplySettingsAsync);
+            loggerFactory.CreateLogger<WebViewDisplayCommandHandler>());
         _logger = logger;
         _commandRouter = new WebViewCommandRouter(CreateCommandHandlers());
         _displayDiscoveryCoordinator.StateChanged += OnDisplayDiscoveryStateChanged;
@@ -81,6 +77,14 @@ public sealed class WebViewBridge
 
     public event EventHandler? SettingsSaved;
     public event EventHandler<bool>? HotkeyCaptureStateChanged;
+    public event EventHandler<string>? AboutLabelChanged;
+    public event EventHandler? AboutClosed;
+
+    public void ShowAbout()
+    {
+        if (_coreWebView is not { } webView || !WebViewOriginPolicy.IsTrusted(webView.Source)) return;
+        webView.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "aboutRequested", info = _aboutInfo.Value }, JsonOptions));
+    }
 
     public void Attach(CoreWebView2 coreWebView)
     {
@@ -90,6 +94,7 @@ public sealed class WebViewBridge
         coreWebView.NavigationStarting += OnNavigationStarting;
         coreWebView.FrameNavigationStarting += OnNavigationStarting;
         coreWebView.NewWindowRequested += OnNewWindowRequested;
+        _profileSessionManager.StateChanged += OnProfileSessionStateChanged;
     }
 
     public void Detach()
@@ -99,9 +104,11 @@ public sealed class WebViewBridge
             _coreWebView.WebMessageReceived -= OnWebMessageReceived;
             _coreWebView.NavigationStarting -= OnNavigationStarting;
             _coreWebView.NewWindowRequested -= OnNewWindowRequested;
+            _profileSessionManager.StateChanged -= OnProfileSessionStateChanged;
             _coreWebView.FrameNavigationStarting -= OnNavigationStarting;
         }
         _coreWebView = null;
+        _validatedProfileFiles.Clear();
     }
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
@@ -156,6 +163,8 @@ public sealed class WebViewBridge
     {
         NotifyStatusChanged(e.NewState.TransitionId ?? e.OldState.TransitionId);
     }
+
+    private void OnProfileSessionStateChanged(object? sender, EventArgs e) => NotifyStatusChanged();
 
     public void NotifyStatusChanged(string? transitionId = null)
     {
@@ -333,33 +342,48 @@ public sealed class WebViewBridge
         {
             ["getStatus"] = async _ => await _modeCommandService.GetStatusAsync(),
             ["getSettings"] = async _ => await _settingsService.LoadAsync(),
+            ["setAboutLabel"] = payload =>
+            {
+                var label = WebViewPayloadReader.ReadOptionalString(payload, "label");
+                if (!string.IsNullOrWhiteSpace(label)) AboutLabelChanged?.Invoke(this, label);
+                return Task.FromResult<object>(true);
+            },
+            ["closeAbout"] = _ =>
+            {
+                AboutClosed?.Invoke(this, EventArgs.Empty);
+                return Task.FromResult<object>(true);
+            },
+            ["openAboutRepository"] = _ => Task.FromResult<object>(_aboutInfo.Value.OpenRepository()),
+            ["getProfileItemIcons"] = async payload => await GetProfileItemIconsAsync(payload),
+            ["getProfilePickerIcons"] = async payload => await GetProfilePickerIconsAsync(payload),
             ["saveSettings"] = async payload => await SaveSettingsAsync(payload),
-            ["getDependencies"] = async _ => await _dependencyDetectionService.DetectAsync(await _settingsService.LoadAsync()),
             ["getDisplays"] = async _ => await _displayCommandHandler.GetDisplaysAsync(),
             ["getDisplayModes"] = async payload => await _displayCommandHandler.GetDisplayModesAsync(payload),
             ["captureDisplayLayout"] = async _ => await _displayCommandHandler.CaptureDisplayLayoutAsync(),
-            ["saveConsoleDisplay"] = async payload => await _displayCommandHandler.SaveConsoleDisplayAsync(payload),
-            ["saveConsoleDisplays"] = async payload => await _displayCommandHandler.SaveConsoleDisplaysAsync(payload),
-            ["saveGamingDisplays"] = async payload => await _displayCommandHandler.SaveGamingDisplaysAsync(payload),
-            ["captureGamingLayout"] = async payload => await _displayCommandHandler.CaptureGamingLayoutAsync(payload),
-            ["capturePrimaryGamingLayout"] = async payload => await _displayCommandHandler.CapturePrimaryGamingLayoutAsync(payload),
-            ["setActiveGamingProfile"] = async payload => await _displayCommandHandler.SetActiveGamingProfileAsync(payload),
-            ["clearGamingLayout"] = async payload => await _displayCommandHandler.ClearGamingLayoutAsync(payload),
-            ["testConsoleDisplay"] = async _ => await _displayCommandHandler.TestConsoleDisplayAsync(),
-            ["testGamingLayout"] = async _ => await _displayCommandHandler.TestGamingLayoutAsync(),
-            ["confirmDisplayTest"] = async _ => await _displayTransitionService.ConfirmPendingTestAsync(),
-            ["restoreDisplayTest"] = async _ => await _displayTransitionService.RestorePendingTestAsync(),
-            ["restorePreviousDisplayLayout"] = async _ => await _displayTransitionService.RestorePreviousLayoutAsync(),
-            ["openDependencyDownloadPage"] = async payload => await OpenDependencyDownloadPageAsync(payload),
             ["selectProfileExecutable"] = _ => Task.FromResult<object>(SelectProfileExecutable() ?? ""),
-            ["searchProfileFiles"] = async payload => await Task.Run<object>(() => ProfileFileSearch.Search(
-                WebViewPayloadReader.ReadOptionalString(payload, "query") ?? "", null)),
+            ["getProfileApplicationSuggestions"] = async _ =>
+            {
+                var settings = await _settingsService.LoadAsync();
+                var suggestions = await Task.Run(() => ProfileApplicationSuggestions.Get(settings));
+                _profilePickerSuggestionPaths = suggestions.Select(item => item.Path).ToArray();
+                return suggestions;
+            },
+            ["searchProfileFiles"] = async payload =>
+            {
+                var query = WebViewPayloadReader.ReadOptionalString(payload, "query") ?? "";
+                var result = await Task.Run(() => ProfileFileSearch.Search(query, null));
+                // Keep recent results available for icon requests that overlap a new query.
+                _profilePickerSearchBatches.Enqueue(result.Paths);
+                if (_profilePickerSearchBatches.Count > 3) _profilePickerSearchBatches.Dequeue();
+                return result;
+            },
             ["validateProfileFile"] = payload => {
                 var path = (WebViewPayloadReader.ReadOptionalString(payload, "path") ?? "").Trim().Trim('"');
                 if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) throw new FileNotFoundException("File does not exist.");
-                return Task.FromResult<object>(Path.GetFullPath(path));
+                var fullPath = Path.GetFullPath(path);
+                _validatedProfileFiles.Add(fullPath);
+                return Task.FromResult<object>(fullPath);
             },
-            ["selectDependencyPath"] = async payload => await SelectDependencyPathAsync(payload),
             ["setHotkeyCaptureActive"] = payload => Task.FromResult<object>(SetHotkeyCaptureActive(payload)),
             ["startControllerShortcutCapture"] = payload => Task.FromResult<object>(StartControllerShortcutCapture(payload)),
             ["cancelControllerShortcutCapture"] = payload => Task.FromResult<object>(CancelControllerShortcutCapture(payload)),
@@ -370,6 +394,39 @@ public sealed class WebViewBridge
             ["enterWorkMode"] = async _ => await _modeCommandService.EnterWorkModeAsync()
         };
     }
+
+    private async Task<Dictionary<string, string>> GetProfileItemIconsAsync(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Array } items
+            || items.GetArrayLength() > ProfileFileIcons.BatchSize) return [];
+
+        var settings = await _settingsService.LoadAsync();
+        var allowedPaths = settings.Display.GamingProfileConfigurations
+            .SelectMany(configuration => configuration.Applications)
+            .Select(application => application.ExecutablePath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        allowedPaths.UnionWith(_validatedProfileFiles);
+        return await ProfileFileIcons.GetAsync(ReadAllowedIconPaths(items, allowedPaths));
+    }
+
+    private Task<Dictionary<string, string>> GetProfilePickerIconsAsync(JsonElement? payload)
+    {
+        if (payload is not { ValueKind: JsonValueKind.Array } items
+            || items.GetArrayLength() > ProfileFileIcons.BatchSize) return Task.FromResult<Dictionary<string, string>>([]);
+
+        var offeredPaths = _profilePickerSuggestionPaths
+            .Concat(_profilePickerSearchBatches.SelectMany(batch => batch))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return ProfileFileIcons.GetAsync(ReadAllowedIconPaths(items, offeredPaths));
+    }
+
+    private static string[] ReadAllowedIconPaths(JsonElement items, HashSet<string> allowedPaths) =>
+        items.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString()!)
+            .Where(path => !string.IsNullOrWhiteSpace(path) && allowedPaths.Contains(path))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
 
     private static Task PostResponseAsync(CoreWebView2 coreWebView, string requestId, bool success, object? data, string? error)
     {
@@ -445,7 +502,7 @@ public sealed class WebViewBridge
 
     public void ApplyWindowsIntegrationForCurrentSettings(AppSettings settings)
     {
-        _displayCommandHandler.ApplyWindowsIntegrationForCurrentSettings(settings);
+        _windowsIntegrationService.Apply(settings);
     }
 
     private object SetHotkeyCaptureActive(JsonElement? payload)
@@ -509,26 +566,6 @@ public sealed class WebViewBridge
         _logger.LogInformation("Settings saved from WebView. Path: {SettingsPath}", _settingsService.SettingsPath);
     }
 
-    private async Task<DependencyActionResult> OpenDependencyDownloadPageAsync(JsonElement? payload)
-    {
-        var dependencyName = WebViewPayloadReader.ReadDependencyName(payload);
-        var dependencies = await _dependencyDetectionService.DetectAsync(await _settingsService.LoadAsync());
-        var dependency = dependencies.FirstOrDefault(item => string.Equals(item.Name, dependencyName, StringComparison.OrdinalIgnoreCase));
-
-        if (dependency?.DownloadUrl is null)
-        {
-            throw new InvalidOperationException("Download page is not available for this dependency.");
-        }
-
-        Process.Start(new ProcessStartInfo
-        {
-            FileName = dependency.DownloadUrl,
-            UseShellExecute = true
-        });
-
-        return new DependencyActionResult(true, $"Otwarto stronę pobierania: {dependency.Name}", null);
-    }
-
     private static string? SelectProfileExecutable()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
@@ -538,44 +575,4 @@ public sealed class WebViewBridge
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
-
-    private async Task<AppSettings> SelectDependencyPathAsync(JsonElement? payload)
-    {
-        var dependencyName = WebViewPayloadReader.ReadDependencyName(payload);
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = $"Wskaż plik dla {dependencyName}",
-            Filter = "Programy Windows (*.exe)|*.exe|Wszystkie pliki (*.*)|*.*",
-            CheckFileExists = true,
-            Multiselect = false
-        };
-
-        if (dialog.ShowDialog() != true)
-        {
-            throw new OperationCanceledException("File selection cancelled.");
-        }
-
-        var settings = await _settingsService.LoadAsync();
-        if (string.Equals(dependencyName, "Playnite", StringComparison.OrdinalIgnoreCase))
-        {
-            settings.Launcher.Type = "Playnite";
-            settings.Launcher.ExecutablePath = dialog.FileName;
-        }
-        else if (string.Equals(dependencyName, "Steam", StringComparison.OrdinalIgnoreCase))
-        {
-            settings.Launcher.Type = "Steam";
-            settings.Launcher.ExecutablePath = dialog.FileName;
-            settings.Launcher.Arguments = "";
-        }
-        else
-        {
-            throw new InvalidOperationException("This dependency path cannot be changed.");
-        }
-
-        await SaveAndApplySettingsAsync(settings);
-        return settings;
-    }
-
-    private sealed record DependencyActionResult(bool Success, string Message, string? Path);
 }
-

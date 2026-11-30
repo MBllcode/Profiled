@@ -5,7 +5,6 @@ import { SettingRow } from '../../../shared/ui/SettingRow';
 import { SettingsSection } from '../../../shared/ui/SettingsSection';
 import type { DisplayLayoutProfile } from '../../../bridge/contracts';
 import { IconBadge, PageHeader } from '../../../shared/ui/UiPrimitives';
-import { LicenseNotices } from './LicenseNotices';
 
 type FinishOptions = {
   startWithWindows: boolean;
@@ -66,7 +65,6 @@ export function AppBehaviourStep({
           <SettingRow
             title={t('behaviour.startWithWindows')}
             icon="startup"
-            showInfo
             checked={finishOptions.startWithWindows}
             onChange={(value) => setFinishOptions({
               ...finishOptions,
@@ -77,7 +75,7 @@ export function AppBehaviourStep({
           <SettingRow
             title={t('behaviour.startMinimized')}
             icon="minimize"
-            showInfo
+            description={t('behaviour.startMinimizedDescription')}
             checked={finishOptions.startMinimized}
             disabled={!finishOptions.startWithWindows}
             onChange={(value) => setFinishOptions({ ...finishOptions, startMinimized: value })}
@@ -94,7 +92,7 @@ export function AppBehaviourStep({
               >
                 <option value="AlwaysWorkMode">{t('behaviour.startupAlwaysWork')}</option>
                 <option value="RestoreLastActiveMode">{t('behaviour.startupRestoreLast')}</option>
-                <option value="AlwaysProfile">{t('behaviour.startupAlwaysProfile')}</option>
+                <option value="AlwaysProfile" disabled={!showLanguageSelector && profiles.length === 0}>{t('behaviour.startupAlwaysProfile')}</option>
               </select>
             </div>
             {finishOptions.startupBehavior === 'AlwaysProfile' ? (
@@ -121,20 +119,17 @@ export function AppBehaviourStep({
           <SettingRow
             title={t('behaviour.createStartMenuShortcut')}
             icon="shortcut"
-            showInfo
             checked={finishOptions.startMenuShortcut}
             onChange={(value) => setFinishOptions({ ...finishOptions, startMenuShortcut: value })}
           />
           <SettingRow
             title={t('behaviour.createDesktopShortcut')}
             icon="desktop"
-            showInfo
             checked={finishOptions.desktopShortcut}
             onChange={(value) => setFinishOptions({ ...finishOptions, desktopShortcut: value })}
           />
         </SettingsSection>
       </div>
-      <LicenseNotices />
     </div>
   );
 }

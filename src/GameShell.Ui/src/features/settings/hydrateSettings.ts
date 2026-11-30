@@ -54,7 +54,14 @@ export function hydrateSettings(loadedSettings: AppSettings, options: Options) {
   options.setConsoleBehaviour(isFirstRun ? defaultConsoleBehaviour : toGamingBehaviourState(loadedSettings.gameShell));
   options.setGamingBehaviour(isFirstRun ? defaultGamingBehaviour : nextProfileBehaviours[selectedProfileName] ?? defaultBehaviour);
   options.setWorkBehaviour(isFirstRun ? defaultWorkBehaviour : { closeLauncher: loadedSettings.workMode?.closeLauncher ?? true, showTaskbars: loadedSettings.workMode?.showTaskbars ?? true, showDesktopIcons: loadedSettings.workMode?.showDesktopIcons ?? true, doNotMinimizeWindows: loadedSettings.workMode?.doNotMinimizeWindows ?? true });
-  options.setFinishOptions(isFirstRun ? defaultFinishOptions : { startWithWindows: loadedSettings.startup?.startWithWindows ?? true, startMinimized: loadedSettings.startup?.startMinimizedToTray ?? false, startMenuShortcut: loadedSettings.startup?.createStartMenuShortcut ?? true, desktopShortcut: loadedSettings.startup?.createDesktopShortcut ?? true, startupBehavior: loadedSettings.startup?.startupBehavior ?? 'AlwaysWorkMode', startupProfileId: loadedSettings.startup?.startupProfileId ?? null });
+  options.setFinishOptions({
+    startWithWindows: loadedSettings.startup?.startWithWindows ?? defaultFinishOptions.startWithWindows,
+    startMinimized: loadedSettings.startup?.startMinimizedToTray ?? defaultFinishOptions.startMinimized,
+    startMenuShortcut: loadedSettings.startup?.createStartMenuShortcut ?? defaultFinishOptions.startMenuShortcut,
+    desktopShortcut: loadedSettings.startup?.createDesktopShortcut ?? defaultFinishOptions.desktopShortcut,
+    startupBehavior: loadedSettings.startup?.startupBehavior ?? defaultFinishOptions.startupBehavior,
+    startupProfileId: loadedSettings.startup?.startupProfileId ?? defaultFinishOptions.startupProfileId
+  });
   options.setHasUnsavedChanges(false);
   options.pendingSettingsOverrideRef.current = null;
 }

@@ -9,7 +9,7 @@ export function LoadingScreen() {
         <div className="setup-main">
           <header className="masthead">
             <div>
-              <h1 id="app-title">GameShell</h1>
+              <h1 id="app-title">Profiled</h1>
               <p className="intro">{t('app.loading')}</p>
             </div>
             <span className="status-pill">{t('setup.start')}</span>

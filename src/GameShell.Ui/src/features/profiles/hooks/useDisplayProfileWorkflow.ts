@@ -1,7 +1,7 @@
 import { createProfile, type Profile } from '../profileModel';
 import type { LauncherType } from '../profileCommands';
 import { useTranslation } from 'react-i18next';
-import { useRef, type Dispatch, type SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction } from 'react';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
 import { normalizeGamingProfileName } from '../utils';
 import { areTopologiesEqual, getProfileTopology, topologyToLegacy, validateTopology } from '../../displays/displayTopology';
@@ -27,7 +27,6 @@ type Options = {
   profiles: Profile[];
   selectedProfileName: string;
   isCreatingProfileFlow: boolean;
-  isFirstRun: boolean;
   isEditingSection: boolean;
   gamingBehaviour: Record<string, boolean>;
   launcher: LauncherType;
@@ -45,12 +44,11 @@ type Options = {
   markUnsavedChanges: () => void;
   setError: (value: string | null) => void;
   setMessage: (value: string) => void;
+  setTransientMessage: (value: string) => void;
   messages?: { invalid: string; noProfiles: string; unavailable: string; prepared: (name: string) => string; ready: (name: string) => string; empty: string };
 };
 
 export function useDisplayProfileWorkflow(options: Options) {
-  // The optional first-run profile is provisional until the wizard is finished.
-  const firstRunProfileId = useRef<string | null>(null);
   const { t } = useTranslation();
   const messages = options.messages ?? {
     invalid: t('profile.validationMinDisplays'),
@@ -60,13 +58,15 @@ export function useDisplayProfileWorkflow(options: Options) {
     ready: (name: string) => name ? t('profile.layoutReadyContinue', { name }) : t('profile.refreshListUpdated'),
     empty: t('profile.noDisplaysFound')
   };
-  const { displayProfileDraftRef, displays, profiles, selectedProfileName, isCreatingProfileFlow, isFirstRun, isEditingSection, gamingBehaviour, launcher, setDisplays, setIsRefreshingDisplays, setDisplayListError, setDisplayValidationState, setProfiles, setActiveProfileName, setLayout, setSelectedProfileName, pendingSettingsOverrideRef, setPendingOverwriteProfileAction, setShowOverwriteProfileDialog, markUnsavedChanges, setError, setMessage } = options;
+  const { displayProfileDraftRef, displays, profiles, selectedProfileName, isCreatingProfileFlow, isEditingSection, gamingBehaviour, launcher, setDisplays, setIsRefreshingDisplays, setDisplayListError, setDisplayValidationState, setProfiles, setActiveProfileName, setLayout, setSelectedProfileName, pendingSettingsOverrideRef, setPendingOverwriteProfileAction, setShowOverwriteProfileDialog, markUnsavedChanges, setError, setMessage } = options;
 
   async function refreshDisplays() {
     setIsRefreshingDisplays(true); setDisplayListError(null); setError(null);
     try {
       const detectedDisplays = await sendBridgeCommand<DisplayDeviceInfo[]>('getDisplays');
-      setDisplays(detectedDisplays); setMessage(detectedDisplays.length === 0 ? messages.empty : messages.ready(''));
+      setDisplays(detectedDisplays);
+      if (detectedDisplays.length === 0) setMessage(messages.empty);
+      else options.setTransientMessage(messages.ready(''));
     } catch (reason: unknown) { setDisplayListError(reason instanceof Error ? reason.message : messages.unavailable); }
     finally { setIsRefreshingDisplays(false); }
   }
@@ -91,7 +91,6 @@ export function useDisplayProfileWorkflow(options: Options) {
     const nextProfiles = profileBeingUpdated
       ? profiles.map(profile => profile === profileBeingUpdated ? updated : profile)
       : [...profiles, updated];
-    if (isFirstRun && !profileBeingUpdated) firstRunProfileId.current = updated.id ?? null;
     setProfiles(nextProfiles);
     setActiveProfileName(resolvedProfileName);
     setLayout(layout);
@@ -105,7 +104,7 @@ export function useDisplayProfileWorkflow(options: Options) {
     const topologyErrors = validateTopology(topology);
     setDisplayValidationState({ showNameError: profileName.length === 0, showSelectionError: topology.displays.length === 0 });
     const hasDraft = profileName.length > 0 && topology.displays.length > 0;
-    if ((profileName.length > 0 || topology.displays.length > 0) && !hasDraft || !canContinueWorkingProfile(isFirstRun ? 'FirstRun' : isCreatingProfileFlow ? 'CreateProfile' : isEditingSection ? 'EditProfile' : 'None', profileName, topology.displays.length)) { setError(messages.invalid); return false; }
+    if ((profileName.length > 0 || topology.displays.length > 0) && !hasDraft || !canContinueWorkingProfile(isCreatingProfileFlow ? 'CreateProfile' : isEditingSection ? 'EditProfile' : 'None', profileName, topology.displays.length)) { setError(messages.invalid); return false; }
     if (topologyErrors.length > 0) { setError(topologyErrors[0]); return false; }
     if (hasDraft) {
       const existingProfile = profiles.find((profile) => profile.name.toLowerCase() === profileName.toLowerCase()) ?? null;
@@ -117,17 +116,5 @@ export function useDisplayProfileWorkflow(options: Options) {
     setDisplayValidationState({ showNameError: false, showSelectionError: false }); return true;
   }
 
-  function discardFirstRunProfile() {
-    if (!isFirstRun) return;
-    const id = firstRunProfileId.current;
-    if (id) setProfiles(current => current.filter(profile => profile.id !== id));
-    firstRunProfileId.current = null;
-    setActiveProfileName(null);
-    setSelectedProfileName('');
-    setLayout(null);
-    pendingSettingsOverrideRef.current = null;
-    setDisplayValidationState({ showNameError: false, showSelectionError: false });
-  }
-
-  return { refreshDisplays, saveSelectedGamingLayout, commitGamingDisplayDraft, discardFirstRunProfile };
+  return { refreshDisplays, saveSelectedGamingLayout, commitGamingDisplayDraft };
 }

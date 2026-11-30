@@ -632,6 +632,34 @@ public sealed class SettingsServiceTests
         Assert.Empty(validated.Display.GamingProfileConfigurations[0].Hotkeys.EnterProfile);
     }
 
+    [Theory]
+    [InlineData("Ctrl+1", "Ctrl+NumPad1", "Ctrl+NumPad1")]
+    [InlineData("Ctrl+NumPad1", "Control+NUMPAD1", "")]
+    public void Validate_OnlyRemovesHotkeysWithTheSameNumericKey(string workHotkey, string profileHotkey, string expected)
+    {
+        var settings = new AppSettings
+        {
+            Hotkeys = new HotkeySettings { WorkMode = workHotkey },
+            Display = new DisplaySettings
+            {
+                GamingProfiles = [new DisplayLayoutProfile { Name = "Salon", Layout = new DisplayLayoutSnapshot() }],
+                GamingProfileConfigurations =
+                [
+                    new GamingProfileConfiguration
+                    {
+                        ProfileName = "Salon",
+                        Hotkeys = new GamingProfileHotkeys { EnterProfile = profileHotkey }
+                    }
+                ]
+            }
+        };
+
+        var validated = AppSettingsValidator.Validate(settings);
+
+        Assert.Equal(workHotkey, validated.Hotkeys.WorkMode);
+        Assert.Equal(expected, Assert.Single(validated.Display.GamingProfileConfigurations).Hotkeys.EnterProfile);
+    }
+
     [Fact]
     public void Validate_ClearsProfileControllerShortcutConflictingWithGlobalWorkMode()
     {

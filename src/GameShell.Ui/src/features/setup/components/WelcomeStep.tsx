@@ -4,19 +4,17 @@ import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type SupportedLanguage } from '..
 import { IconBadge, PageHeader } from '../../../shared/ui/UiPrimitives';
 
 export function WelcomeStep({
-  stepNumber,
   language,
   setLanguage
 }: {
-  stepNumber: number;
   language: SupportedLanguage;
   setLanguage: (value: SupportedLanguage) => void;
 }) {
   const { t } = useTranslation();
 
   return (
-    <div className="wizard-copy">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('setup.welcomeTitle')} description={t('setup.welcomeMessage')} />
+    <div className="wizard-copy first-run-welcome">
+      <PageHeader title={t('setup.welcomeTitle')} description={t('setup.welcomeMessage')} />
 
       <div className="language-panel">
         <IconBadge name="globe" size={18} className="panel-leading-icon" />

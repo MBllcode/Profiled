@@ -5,6 +5,35 @@ namespace GameShell.Core.Tests;
 
 public sealed class WindowPlacementGeometryTests
 {
+    [Fact]
+    public void RestoredWindowFitsEntirelyOnOriginalMonitorWhenItsSavedBoundsPointElsewhere()
+    {
+        var originalWorkArea = new WindowsWindowManagementService.Rect { Left = -1920, Top = 200, Right = 0, Bottom = 1280 };
+        var wrongMonitor = new WindowsWindowManagementService.Rect { Left = 100, Top = 0, Right = 1100, Bottom = 700 };
+
+        var corrected = WindowsWindowManagementService.KeepWindowOnMonitor(wrongMonitor, originalWorkArea);
+
+        Assert.Equal(-1000, corrected.Left);
+        Assert.Equal(200, corrected.Top);
+        Assert.Equal(1000, corrected.Width);
+        Assert.Equal(700, corrected.Height);
+    }
+
+    [Fact]
+    public void RebaseWindowPlacement_PreservesSizeAndOffsetsOnANegativeOriginMonitor()
+    {
+        var position = new WindowsWindowManagementService.Rect { Left = 80, Top = 70, Right = 980, Bottom = 670 };
+        var previous = new WindowsWindowManagementService.Rect();
+        var current = new WindowsWindowManagementService.Rect { Left = -1920, Top = -120 };
+
+        var restored = WindowsWindowManagementService.RebaseWindowPlacement(position, previous, current);
+
+        Assert.Equal(-1840, restored.Left);
+        Assert.Equal(-50, restored.Top);
+        Assert.Equal(900, restored.Width);
+        Assert.Equal(600, restored.Height);
+    }
+
     private static readonly PixelWorkArea Primary = new("DISPLAY1", 0, 0, 1920, 1040, true);
     private static readonly PixelWorkArea Left = new("DISPLAY2", -2560, 0, 2560, 1440, false);
 

@@ -13,8 +13,9 @@ namespace GameShell.Desktop.Hosting;
 /// </summary>
 public sealed class WindowsIntegrationService : IWindowsIntegrationService
 {
-    private const string LegacyRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string LegacyRunValueName = "GameShell";
+    private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    // Retain the Run value so upgrades preserve Windows' Startup Apps approval state.
+    private const string RunValueName = "GameShell";
 
     private readonly ILogger<WindowsIntegrationService> _logger;
 
@@ -37,21 +38,18 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
             startupRegistration.RunCommand,
             AppContext.BaseDirectory);
 
-        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "GameShellShortcut.ico");
         TryApplyShortcut(
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            "GameShell.lnk",
+            "Profiled.lnk",
             settings.Startup.CreateDesktopShortcut,
             startupRegistration.ShortcutTargetPath,
-            startupRegistration.ShortcutArguments,
-            iconPath);
+            startupRegistration.ShortcutArguments);
         TryApplyShortcut(
             Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-            Path.Combine("Programs", "GameShell.lnk"),
+            Path.Combine("Programs", "Profiled.lnk"),
             settings.Startup.CreateStartMenuShortcut,
             startupRegistration.ShortcutTargetPath,
-            startupRegistration.ShortcutArguments,
-            iconPath);
+            startupRegistration.ShortcutArguments);
     }
 
     private void TryApplyShortcut(
@@ -59,12 +57,11 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
         string relativeShortcutPath,
         bool enabled,
         string targetPath,
-        string arguments,
-        string iconPath)
+        string arguments)
     {
         try
         {
-            ApplyShortcut(baseDirectory, relativeShortcutPath, enabled, targetPath, arguments, iconPath);
+            ApplyShortcut(baseDirectory, relativeShortcutPath, enabled, targetPath, arguments);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -95,11 +92,11 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
         {
             if (enabled)
             {
-                RegisterLegacyRunValue(targetPath, arguments);
+                RegisterRunValue(targetPath, arguments);
                 return;
             }
 
-            RemoveLegacyRunValue();
+            RemoveRunValue();
         }
         catch (Exception exception)
         {
@@ -110,26 +107,26 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
         }
     }
 
-    private void RegisterLegacyRunValue(string targetPath, string arguments)
+    private void RegisterRunValue(string targetPath, string arguments)
     {
-        using var runKey = Registry.CurrentUser.CreateSubKey(LegacyRunKeyPath, writable: true)
+        using var runKey = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true)
             ?? throw new InvalidOperationException("The current-user startup registry key could not be opened.");
         var command = string.IsNullOrWhiteSpace(arguments)
             ? $"\"{targetPath}\""
             : $"\"{targetPath}\" {arguments}";
-        runKey.SetValue(LegacyRunValueName, command, RegistryValueKind.String);
+        runKey.SetValue(RunValueName, command, RegistryValueKind.String);
         _logger.LogInformation(
             "Windows startup registered in HKCU Run. ValueName={ValueName}, Command={Command}.",
-            LegacyRunValueName,
+            RunValueName,
             command);
     }
 
 
 
-    private static void RemoveLegacyRunValue()
+    private static void RemoveRunValue()
     {
-        using var runKey = Registry.CurrentUser.OpenSubKey(LegacyRunKeyPath, writable: true);
-        runKey?.DeleteValue(LegacyRunValueName, throwOnMissingValue: false);
+        using var runKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+        runKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
     }
 
     private static void ApplyShortcut(
@@ -137,56 +134,66 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
         string relativeShortcutPath,
         bool enabled,
         string targetPath,
-        string arguments,
-        string iconPath)
+        string arguments)
     {
         var shortcutPath = Path.Combine(baseDirectory, relativeShortcutPath);
-        if (!enabled)
+        if (enabled)
         {
-            if (File.Exists(shortcutPath))
-            {
-                File.Delete(shortcutPath);
-            }
-
-            return;
+            Directory.CreateDirectory(Path.GetDirectoryName(shortcutPath)!);
+            CreateShortcut(shortcutPath, targetPath, arguments);
+        }
+        else
+        {
+            File.Delete(shortcutPath);
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(shortcutPath)!);
-        CreateShortcut(shortcutPath, targetPath, arguments, iconPath);
+        var legacyPath = Path.Combine(Path.GetDirectoryName(shortcutPath)!, "GameShell.lnk");
+        if (!File.Exists(legacyPath)) return;
+        dynamic legacyShortcut = OpenShortcut(legacyPath);
+        string legacyTarget = legacyShortcut.TargetPath;
+        var legacyProduct = File.Exists(legacyTarget) ? FileVersionInfo.GetVersionInfo(legacyTarget).ProductName : null;
+        if (string.Equals(legacyProduct, "GameShell", StringComparison.OrdinalIgnoreCase))
+        {
+            File.Delete(legacyPath);
+        }
     }
 
-    private static void CreateShortcut(string shortcutPath, string targetPath, string arguments, string iconPath)
+    private static void CreateShortcut(string shortcutPath, string targetPath, string arguments)
+    {
+        dynamic shortcut = OpenShortcut(shortcutPath);
+        shortcut.TargetPath = targetPath;
+        shortcut.Arguments = arguments;
+        shortcut.WorkingDirectory = Path.GetDirectoryName(targetPath);
+        shortcut.Description = "Profiled";
+        shortcut.IconLocation = $"{targetPath},0";
+        shortcut.Save();
+    }
+
+    private static object OpenShortcut(string shortcutPath)
     {
         var shellType = Type.GetTypeFromProgID("WScript.Shell")
             ?? throw new InvalidOperationException("Windows shortcut service is not available.");
 
         dynamic shell = Activator.CreateInstance(shellType)
             ?? throw new InvalidOperationException("Windows shortcut service could not be created.");
-        dynamic shortcut = shell.CreateShortcut(shortcutPath);
-        shortcut.TargetPath = targetPath;
-        shortcut.Arguments = arguments;
-        shortcut.WorkingDirectory = Path.GetDirectoryName(targetPath);
-        shortcut.Description = "GameShell";
-        shortcut.IconLocation = File.Exists(iconPath) ? $"{iconPath},0" : $"{targetPath},0";
-        shortcut.Save();
+        return shell.CreateShortcut(shortcutPath);
     }
 
     private static StartupRegistration ResolveStartupRegistration()
     {
         var processPath = Environment.ProcessPath
             ?? Process.GetCurrentProcess().MainModule?.FileName
-            ?? throw new InvalidOperationException("GameShell executable path is not available.");
-
-        var appHostPath = Path.Combine(AppContext.BaseDirectory, "GameShell.exe");
-        if (File.Exists(appHostPath))
-        {
-            return new StartupRegistration(appHostPath, string.Empty, $"\"{appHostPath}\"");
-        }
+            ?? throw new InvalidOperationException("Profiled executable path is not available.");
 
         var entryAssemblyPath = Assembly.GetEntryAssembly()?.Location;
         var processFileName = Path.GetFileName(processPath);
         var isDotnetHost = string.Equals(processFileName, "dotnet", StringComparison.OrdinalIgnoreCase)
             || string.Equals(processFileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
+        var appHostPath = Path.Combine(AppContext.BaseDirectory, "Profiled.exe");
+        if (isDotnetHost && File.Exists(appHostPath))
+        {
+            return new StartupRegistration(appHostPath, string.Empty, $"\"{appHostPath}\"");
+        }
 
         if (isDotnetHost
             && !string.IsNullOrWhiteSpace(entryAssemblyPath)

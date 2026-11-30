@@ -2,21 +2,9 @@ import { useTranslation } from 'react-i18next';
 import type { Dispatch, SetStateAction } from 'react';
 import type { DisplayLayoutProfile, GamingProfileDisplayTopology } from '../../../bridge/contracts';
 import { getProfileTopology } from '../../displays/displayTopology';
-import type { SetupMode } from '../../setup/setupFlow';
+import type { SettingsStepId, SetupMode, StepId } from '../../setup/setupFlow';
 import { assertSetupStateInvariants, type BootstrapRoute } from '../../setup/setupRouting';
 import { defaultGamingBehaviour, type GamingBehaviourState } from '../../settings/hooks/useSettingsFormState';
-
-type StepId =
-  | 'welcome'
-  | 'gaming-display'
-  | 'work-display'
-  | 'launcher'
-  | 'profile-behaviour'
-  | 'work-behaviour'
-  | 'work-shortcuts'
-  | 'controller'
-  | 'app-behaviour'
-  | 'finish';
 
 type Options = {
   steps: readonly { id: StepId }[];
@@ -62,9 +50,9 @@ export function useDashboardSetupActions(options: Options) {
     options.setMessage(t('dashboard.createProfileHint'));
   };
 
-  const editSettings = (stepId: StepId) => {
+  const editSettings = (stepId: SettingsStepId, profileName = options.selectedProfileName) => {
     const targetIndex = options.steps.findIndex((step) => step.id === stepId);
-    const selectedProfile = options.profiles.find((profile) => profile.name === options.selectedProfileName) ?? null;
+    const selectedProfile = options.profiles.find((profile) => profile.name === profileName) ?? null;
     const nextMode = ['work-display', 'work-behaviour', 'work-shortcuts', 'app-behaviour'].includes(stepId) ? 'EditGlobal' : 'EditProfile';
     assertSetupStateInvariants('ProfileSetup', nextMode, nextMode === 'EditProfile' ? selectedProfile?.name ?? null : null);
     options.setSetupMode(nextMode);

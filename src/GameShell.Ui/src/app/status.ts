@@ -9,7 +9,7 @@ export function formatCurrentMode(status: AppStatus, t?: TranslationLike) {
     case 'GamingProfile':
       return t ? t('status.gamingProfile') : 'Profile';
     case 'Work':
-      return t ? t('status.workMode') : 'Default setup';
+      return t ? t('status.workMode') : 'No active profile';
     default:
       return formatModeState(status.state, t);
   }
@@ -23,7 +23,7 @@ export function formatSessionState(state: string, t?: TranslationLike) {
     case 'LaunchingGame': return t ? t('status.session.launchingGame') : 'launching game';
     case 'GameActive': return t ? t('status.session.gameActive') : 'game active';
     case 'ReturningToLauncher': return t ? t('status.session.returningToLauncher') : 'returning to launcher';
-    case 'ExitingToWorkMode': return t ? t('status.session.exitingToWorkMode') : 'restoring default setup';
+    case 'ExitingToWorkMode': return t ? t('status.session.exitingToWorkMode') : 'ending the profile';
     case 'Faulted': return t ? t('status.session.faulted') : 'session error';
     default: return state;
   }
@@ -31,10 +31,10 @@ export function formatSessionState(state: string, t?: TranslationLike) {
 
 function formatModeState(state: AppStatus['state'], t?: TranslationLike) {
   switch (state) {
-    case 'WorkMode': return t ? t('status.workMode') : 'Default setup';
+    case 'WorkMode': return t ? t('status.workMode') : 'No active profile';
     case 'GameShell': return t ? t('status.gamingProfile') : 'Profile';
     case 'SwitchingToConsole': return t ? t('status.mode.switchingToConsole') : 'activating profile';
-    case 'SwitchingToWork': return t ? t('status.mode.switchingToWork') : 'restoring default setup';
+    case 'SwitchingToWork': return t ? t('status.mode.switchingToWork') : 'ending the profile';
     case 'Error': return t ? t('status.mode.error') : 'requires attention';
     case 'Unknown':
     default: return t ? t('status.mode.unknown') : 'unknown';

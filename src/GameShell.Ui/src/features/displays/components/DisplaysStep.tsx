@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DisplayDeviceInfo, DisplayLayoutProfile, DisplayLayoutSnapshot, DisplayModeInfo, DisplayModeQueryResult, GamingProfileDisplayTopology, ProfileDisplayTarget } from '../../../bridge/contracts';
 import { normalizeGamingProfileName } from '../../profiles/utils';
 import { computeTopologyBounds, createCanvasTransform, getDockingGuides, rectFromPosition, rectToCanvas, snapAndResolve, type CanvasTransform, type GeometryRect } from '../geometry';
 import { areTopologiesEqual, deduplicatePhysicalDisplays, formatDisplayResolution, getProfileTopology, getRefreshPolicy, getRefreshSelectionState, getTopologyEditorErrors, hasValidFixedRefresh, isSameProfileDisplay, normalizeCanvasTopology, normalizeTopologyPrimary, profileTargetForAddition, topologyFromLegacy } from '../displayTopology';
+import { DisplayTileLabels } from './DisplayTileLabels';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
-import { IconBadge, PageHeader, UiIcon } from '../../../shared/ui/UiPrimitives';
+import { PageHeader, UiIcon } from '../../../shared/ui/UiPrimitives';
 
 type DisplayValidationState = { showNameError: boolean; showSelectionError: boolean };
 type DragState = { identityKey: string; startX: number; startY: number; startRect: GeometryRect; currentRect: GeometryRect; transform: CanvasTransform; topologyRects: GeometryRect[]; hasMoved: boolean };
@@ -24,6 +25,7 @@ type DisplaysStepProps = {
   displayListError: string | null;
   refreshDisplays: () => Promise<void>;
   displayMode?: 'gaming' | 'work';
+  isFirstRun?: boolean;
   workModeLayout?: DisplayLayoutSnapshot | null;
   workModeSavedLayout?: DisplayLayoutSnapshot | null;
   onWorkModeDraftChange?: (topology: GamingProfileDisplayTopology) => void;
@@ -43,6 +45,7 @@ export function DisplaysStep({
   displayListError,
   refreshDisplays,
   displayMode = 'gaming',
+  isFirstRun = false,
   workModeLayout = null,
   workModeSavedLayout = null,
   onWorkModeDraftChange
@@ -74,8 +77,11 @@ export function DisplaysStep({
   }, [onValidationStateChange, validationState]);
 
   useEffect(() => {
+    // The first-run editor publishes its draft back to workModeLayout after every edit.
+    // Hydrating that draft again would reset selection and discard editor-only values.
+    if (isFirstRun && lastPrefillKeyRef.current !== null) return;
     if ((displayMode !== 'work' && !prefillFromSelectedProfile) || !selectedProfile || !prefillKey) {
-      lastPrefillKeyRef.current = null;
+      lastPrefillKeyRef.current = isFirstRun ? 'empty-work-layout' : null;
       return;
     }
     if (lastPrefillKeyRef.current === prefillKey) return;
@@ -91,11 +97,13 @@ export function DisplaysStep({
     if (displayMode !== 'work') onDraftChange(selectedProfile.name, nextTopology);
     else if (!areTopologiesEqual(nextTopology, topologyFromLegacy(sourceLayout))) onWorkModeDraftChange?.(nextTopology);
     onValidationStateChange({ showNameError: false, showSelectionError: false });
-  }, [displayMode, onDraftChange, onValidationStateChange, onWorkModeDraftChange, prefillFromSelectedProfile, prefillKey, selectedProfile, workModeLayout]);
+  }, [displayMode, isFirstRun, onDraftChange, onValidationStateChange, onWorkModeDraftChange, prefillFromSelectedProfile, prefillKey, selectedProfile, workModeLayout]);
 
   const selectedTarget = topology.displays.find((display) => identityKey(display.identity) === selectedIdentityKey) ?? topology.displays[0] ?? null;
   const topologyErrors = getTopologyEditorErrors(topology, t);
-  const resetTopology = selectedProfile ? normalizeCanvasTopology(getProfileTopology(selectedProfile)) : { displays: [] };
+  const resetTopology = isFirstRun
+    ? workModeSavedLayout ? normalizeCanvasTopology(topologyFromLegacy(workModeSavedLayout)) : { displays: [] }
+    : selectedProfile ? normalizeCanvasTopology(getProfileTopology(selectedProfile)) : { displays: [] };
   const canResetCanvas = !areTopologiesEqual(topology, resetTopology);
   const logicalDisplays = useMemo(() => deduplicatePhysicalDisplays(displays), [displays]);
   const availableDisplays = logicalDisplays.filter((display) => !topology.displays.some((target) => isSameProfileDisplay(target, { identity: display.identity, knownPhysicalDisplayId: display.knownPhysicalDisplayId })));
@@ -130,13 +138,21 @@ export function DisplaysStep({
     if (normalized && validationState.showNameError) onValidationStateChange({ ...validationState, showNameError: false });
   }
 
-  function updateTarget(identity: ProfileDisplayTarget['identity'], patch: Partial<ProfileDisplayTarget>) {
+  function updateTarget(target: ProfileDisplayTarget, patch: Partial<ProfileDisplayTarget>) {
     const nextDisplays = topology.displays.map((display) => ({
       ...display,
-      ...(patch.isPrimary && !isSameProfileDisplay(display, { identity, knownPhysicalDisplayId: selectedTarget?.knownPhysicalDisplayId }) ? { isPrimary: false } : {}),
-      ...(isSameProfileDisplay(display, { identity, knownPhysicalDisplayId: selectedTarget?.knownPhysicalDisplayId }) ? patch : {})
+      ...(patch.isPrimary && !isSameProfileDisplay(display, target) ? { isPrimary: false } : {}),
+      ...(isSameProfileDisplay(display, target) ? patch : {})
     }));
     commitTopology(normalizeTopologyPrimary({ displays: nextDisplays }));
+  }
+
+  function removeTarget(target: ProfileDisplayTarget) {
+    const remaining = topology.displays.filter(display => !isSameProfileDisplay(display, target));
+    if (selectedIdentityKey === identityKey(target.identity)) {
+      setSelectedIdentityKey(identityKey(remaining[0]?.identity));
+    }
+    commitTopology(normalizeTopologyPrimary({ displays: remaining }));
   }
 
   async function addDisplay(display: DisplayDeviceInfo) {
@@ -174,58 +190,75 @@ export function DisplaysStep({
   }
 
   function resetCanvas() {
-    const nextTopology = selectedProfile ? normalizeCanvasTopology(getProfileTopology(selectedProfile)) : { displays: [] };
-    setSelectedIdentityKey(identityKey(nextTopology.displays[0]?.identity));
-    commitTopology(nextTopology);
+    setSelectedIdentityKey(identityKey(resetTopology.displays[0]?.identity));
+    commitTopology(resetTopology);
     onValidationStateChange({ showNameError: false, showSelectionError: false });
   }
 
+  const selectedDisplay = selectedTarget ? logicalDisplays.find(display => isSameProfileDisplay(selectedTarget, display)) : undefined;
+
   return (
     <div className="wizard-copy displays-step">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={displayMode === 'work' ? t('setup.workModeDisplays') : t('setup.displays')} description={displayMode === 'work' ? t('setup.defaultDisplayLayoutDescription') : t('setup.profileSetup')} />
+      {!isFirstRun ? <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={displayMode === 'work' ? t('setup.workModeDisplays') : t('setup.displays')} description={displayMode === 'work' ? t('setup.defaultDisplayLayoutDescription') : t('setup.profileSetup')} /> : null}
       <section className="settings-section display-topology-editor">
-        <div className="display-topology-toolbar display-profile-row">
-          <div className="display-profile-field">
-            <label className="profile-name-label" htmlFor="profile-name-input">{displayMode === 'work' ? t('setup.workModeDisplays') : t('profile.nameLabel')}</label>
-            <div className="display-profile-input-row">
-              <input id="profile-name-input" className="text-input profile-name-input" type="text" value={displayMode === 'work' ? t('setup.workMode') : profileName} readOnly={displayMode === 'work'} onChange={(event) => updateProfileName(event.target.value)} onBlur={() => onValidationStateChange({ ...validationState, showNameError: !profileName.trim() })} aria-invalid={displayMode !== 'work' && validationState.showNameError && !profileName.trim()} placeholder={t('profile.namePlaceholder')} />
-              <button className="secondary-button compact display-reset-button" type="button" onClick={resetCanvas} disabled={!canResetCanvas} title={t('profile.resetDisplayCanvas')}><UiIcon name="refresh" size={15} />{t('profile.resetDisplayCanvas')}</button>
-            </div>
-          </div>
-          <div className="display-diagnostics-actions">
-            <button className="secondary-button compact" type="button" onClick={() => void useCurrentLayout()}><UiIcon name="layout" size={15} />{t('profile.displayCurrentLayout')}</button>
-            <button className="secondary-button compact" type="button" disabled={isRefreshingDisplays} onClick={refreshDisplays}><UiIcon name="refresh" size={15} />{isRefreshingDisplays ? t('profile.displayRefreshListBusy') : t('profile.displayRefreshList')}</button>
-          </div>
-        </div>
+        {displayMode === 'gaming' ? <div className="display-profile-field">
+          <label className="profile-name-label" htmlFor="profile-name-input">{t('profile.nameLabel')}</label>
+          <input id="profile-name-input" className="text-input profile-name-input" type="text" value={profileName} onChange={(event) => updateProfileName(event.target.value)} onBlur={() => onValidationStateChange({ ...validationState, showNameError: !profileName.trim() })} aria-invalid={validationState.showNameError && !profileName.trim()} placeholder={t('profile.namePlaceholder')} />
+        </div> : null}
         {displayMode !== 'work' && validationState.showNameError && !profileName.trim() ? <div className="field-validation-error" role="alert">{t('profile.nameRequired')}</div> : null}
         {isDisplaySettling ? <div className="display-settling-status" role="status" aria-live="polite"><span className="display-settling-spinner" aria-hidden="true" /> <span>{t('profile.displaySynchronizing')}</span></div> : null}
         {displayListError ? <p className="error-line display-error">{displayListError}</p> : null}
         {actionError ? <p className="error-line display-error">{actionError}</p> : null}
-        <div className={`display-topology-layout ${topology.displays.length === 0 ? 'is-empty' : ''}`}>
-          <DisplayTopologyCanvas topology={topology} selectedIdentityKey={selectedIdentityKey} resolveDisplayName={(target) => logicalDisplays.find((display) => isSameProfileDisplay(display, target))?.name || target.identity.friendlyName} onSelect={setSelectedIdentityKey} onMove={(identity, positionX, positionY) => updateTarget(identity, { positionX, positionY })} />
-          <DisplayPropertiesPanel target={selectedTarget} observed={selectedTarget ? logicalDisplays.find((display) => isSameProfileDisplay(selectedTarget, { identity: display.identity, knownPhysicalDisplayId: display.knownPhysicalDisplayId })) ?? null : null} modes={selectedDisplayModes} onChange={(patch) => selectedTarget && updateTarget(selectedTarget.identity, patch)} onRemove={() => selectedTarget && commitTopology({ displays: topology.displays.filter((display) => !isSameProfileDisplay(display, selectedTarget)) })} />
+        <div className={`display-topology-layout display-canvas-workspace ${topology.displays.length === 0 ? 'is-empty' : ''}`}>
+          <header className="display-workspace-header">
+            <h3><UiIcon name="display" size={16} />{t('setup.displayWorkspace')}</h3>
+            <div className="display-diagnostics-actions" role="group" aria-label={t('setup.layoutActions')}>
+              <button className="secondary-button compact display-use-current" type="button" onClick={() => void useCurrentLayout()}><UiIcon name="layout" size={16} />{t('profile.displayCurrentLayout')}</button>
+              <button className="secondary-button compact display-refresh-displays" type="button" disabled={isRefreshingDisplays} onClick={refreshDisplays}><UiIcon name="refresh" size={16} />{isRefreshingDisplays ? t('profile.displayRefreshListBusy') : t('profile.displayRefreshList')}</button>
+              <button className="secondary-button compact display-reset-button" type="button" onClick={resetCanvas} disabled={!canResetCanvas}><UiIcon name="undo" size={16} />{t('profile.resetDisplayCanvas')}</button>
+            </div>
+          </header>
+          <DisplayTopologyCanvas topology={topology} selectedIdentityKey={selectedIdentityKey}
+            resolveDisplayName={(target) => logicalDisplays.find((display) => isSameProfileDisplay(display, target))?.name || target.identity.friendlyName}
+            onSelect={setSelectedIdentityKey} onMove={(target, positionX, positionY) => updateTarget(target, { positionX, positionY })}
+            selectionCommands={selectedTarget ? <DisplaySelectionToolbar target={selectedTarget}
+              onChange={patch => updateTarget(selectedTarget, patch)} onRemove={() => removeTarget(selectedTarget)} /> : null} />
+          <DisplayPropertiesPanel target={selectedTarget} observed={selectedDisplay ?? null} modes={selectedDisplayModes} onChange={(patch) => selectedTarget && updateTarget(selectedTarget, patch)} />
         </div>
         {topology.displays.length > 0 ? <DisplayTopologyValidation errors={topologyErrors} showSelectionError={validationState.showSelectionError} /> : null}
-        <section className="display-inventory" aria-label={t('profile.displayHeading')}>
-          <div className="display-module-header">
-            <div className="display-inventory-header">
-              <IconBadge name="display" size={16} />
-              <strong>{t('profile.displayHeading')}</strong>
-              <span className="display-inventory-count">{availableDisplays.length}</span>
-            </div>
-            <p>{t('profile.displayClickHint')}</p>
-          </div>
+        {availableDisplays.length > 0 ? <section className="display-inventory" aria-label={t('profile.displayHeading')}>
           <div className="display-inventory-list">
-            {availableDisplays.map((display) => <button className="display-inventory-item" type="button" key={identityKey(display.identity)} onClick={() => void addDisplay(display)}><span className="display-inventory-icon">+</span><strong>{display.name || t('profile.displayUnknown')}</strong><span>{formatDisplayResolution(display)} · {display.isEnabled ? t('profile.displayEnabled') : t('profile.displayDisabled')}</span>{display.catalogState === 'Unavailable' ? <span className="display-inventory-detail">{t('profile.displayStateUnavailable')}</span> : null}<em>{t('profile.addDisplay')}</em></button>)}
-            {availableDisplays.length === 0 ? <p className="hint-line">{t('profile.emptyState')}</p> : null}
+            {availableDisplays.map((display) => {
+              const name = display.name || t('profile.displayUnknown');
+              const state = t(display.catalogState === 'Unavailable' ? 'profile.displayStateUnavailable' : display.isEnabled ? 'profile.displayEnabled' : 'profile.displayDisabled');
+              return <button className="display-inventory-item display-available-display" type="button" key={identityKey(display.identity)} onClick={() => void addDisplay(display)}>
+                  <UiIcon name="display" size={20} className="display-available-icon" />
+                  <span className="display-available-info">
+                    <strong>{name}</strong>
+                    <span className="display-available-meta">
+                      <span>{formatDisplayResolution(display)}</span>
+                      <span className="display-available-status" data-active={display.isEnabled && display.catalogState !== 'Unavailable'}>{state}</span>
+                    </span>
+                  </span>
+                  <span className="display-add-action"><UiIcon name="plus" size={16} />{t('profile.addDisplay')}</span>
+                </button>;
+            })}
           </div>
-        </section>
+        </section> : null}
       </section>
     </div>
   );
 }
 
-function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayName, onSelect, onMove }: { topology: GamingProfileDisplayTopology; selectedIdentityKey: string | null; resolveDisplayName: (target: ProfileDisplayTarget) => string; onSelect: (key: string) => void; onMove: (identity: ProfileDisplayTarget['identity'], positionX: number, positionY: number) => void }) {
+function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayName, onSelect, onMove, selectionCommands }: {
+  topology: GamingProfileDisplayTopology;
+  selectedIdentityKey: string | null;
+  resolveDisplayName: (target: ProfileDisplayTarget) => string;
+  onSelect: (key: string) => void;
+  onMove: (target: ProfileDisplayTarget, positionX: number, positionY: number) => void;
+
+  selectionCommands: ReactNode;
+}) {
   const { t } = useTranslation();
   const dragRef = useRef<DragState | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -234,7 +267,9 @@ function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayNa
   const rects = topology.displays.map(display => rectFromPosition(display.positionX, display.positionY, display.width, display.height));
   const bounds = getBounds(topology.displays);
   const largestDisplayDimension = rects.reduce((largest, rect) => Math.max(largest, rect.width, rect.height), 0);
-  const transform = createCanvasTransform(bounds, viewport.width, viewport.height, 24, largestDisplayDimension);
+  const padding = Math.max(24, Math.min(72, Math.round(Math.min(viewport.width, viewport.height) * .16)));
+  const maxDisplaySize = topology.displays.length === 1 ? 360 : 440;
+  const transform = createCanvasTransform(bounds, viewport.width, viewport.height, padding, largestDisplayDimension, maxDisplaySize);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -269,7 +304,7 @@ function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayNa
       const drag = dragRef.current;
       if (commit && drag?.hasMoved) {
         const target = topology.displays.find((display) => identityKey(display.identity) === drag.identityKey);
-        if (target) onMove(target.identity, Math.round(drag.currentRect.left), Math.round(drag.currentRect.top));
+        if (target) onMove(target, Math.round(drag.currentRect.left), Math.round(drag.currentRect.top));
       }
       dragRef.current = null;
       setDragPreview(null);
@@ -302,28 +337,65 @@ function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayNa
 
   const previewRect = dragPreview ? rectToCanvas(dragPreview.rect, transform) : null;
   const dockingGuides = dragPreview ? getDockingGuides(dragPreview.rect, rects.filter((_, index) => topology.displays[index] && identityKey(topology.displays[index].identity) !== dragPreview.identityKey)) : [];
-  return <div ref={canvasRef} className={`display-topology-canvas ${topology.displays.length === 0 ? 'is-empty' : ''}`} aria-label={t('profile.topologyPreview')}>
+  const canvas = <div ref={canvasRef} className={`display-topology-canvas ${topology.displays.length === 0 ? 'is-empty' : ''}`} aria-label={t('profile.topologyPreview')}>
     {topology.displays.map((display, index) => {
       const key = identityKey(display.identity);
       const topologyRect = dragPreview?.identityKey === key ? dragPreview.rect : rects[index];
       const visualRect = rectToCanvas(topologyRect, transform);
-      return <button className={`display-topology-node ${display.enabled ? '' : 'is-disabled'} ${display.isPrimary ? 'is-primary' : ''} ${selectedIdentityKey === key ? 'is-selected' : ''} ${dragPreview?.identityKey === key ? 'is-dragging' : ''}`} style={{ left: `${visualRect.left}px`, top: `${visualRect.top}px`, width: `${visualRect.width}px`, height: `${visualRect.height}px` }} type="button" key={key} onClick={() => onSelect(key)} onPointerDown={(event) => beginDrag(event, display.identity, index)}>
-        <span className="display-topology-node-number">{index + 1}</span><strong>{resolveDisplayName(display) || t('profile.displayUnknown')}</strong><small>{display.width > 0 ? `${display.width} × ${display.height}` : t('profile.topologyUnknownMode')}</small>{display.isPrimary ? <em>{t('profile.topologyPrimary')}</em> : null}
+      const geometry = { left: visualRect.left, top: visualRect.top, width: visualRect.width, height: visualRect.height };
+      const name = resolveDisplayName(display) || t('profile.displayUnknown');
+      const isDragging = dragPreview?.identityKey === key;
+      const isSelected = selectedIdentityKey === key;
+      const node = <button className={`display-topology-node ${display.enabled ? '' : 'is-disabled'} ${display.isPrimary ? 'is-primary' : ''} ${isSelected ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''}`} type="button" key={key} aria-pressed={isSelected} onClick={() => onSelect(key)} onPointerDown={(event) => beginDrag(event, display.identity, index)}>
+        <DisplayTileLabels number={index + 1} name={name} resolution={display.width > 0 ? `${display.width} × ${display.height}` : t('profile.topologyUnknownMode')}
+          primary={display.isPrimary ? t('profile.topologyPrimary') : undefined} />
       </button>;
+      return <div className={`display-topology-tile${isDragging ? ' is-dragging' : ''}`} style={geometry} key={key}>{node}</div>;
     })}
     {previewRect ? <><div className="display-topology-preview" aria-hidden="true" style={{ left: `${previewRect.left}px`, top: `${previewRect.top}px`, width: `${previewRect.width}px`, height: `${previewRect.height}px` }} />{dockingGuides.map((guide, index) => guide.orientation === 'vertical'
       ? <div className="display-topology-guide is-vertical" aria-hidden="true" key={`vertical-${index}`} style={{ left: `${guide.position * transform.scale + transform.offsetX}px`, top: `${guide.start * transform.scale + transform.offsetY}px`, height: `${guide.length * transform.scale}px` }} />
       : <div className="display-topology-guide is-horizontal" aria-hidden="true" key={`horizontal-${index}`} style={{ left: `${guide.start * transform.scale + transform.offsetX}px`, top: `${guide.position * transform.scale + transform.offsetY}px`, width: `${guide.length * transform.scale}px` }} />)}</> : null}
-    {!dragPreview && topology.displays.length > 1 ? <span className="display-topology-canvas-hint">{t('profile.topologyDragHint')}</span> : null}
     {topology.displays.length === 0 ? <p className="display-topology-empty">{t('profile.topologyEmpty')}</p> : null}
+  </div>;
+
+  return <div className="display-workspace-map">
+    {selectionCommands}
+    {canvas}
   </div>;
 }
 
 
-function DisplayPropertiesPanel({ target, observed, modes, onChange, onRemove }: { target: ProfileDisplayTarget | null; observed: DisplayDeviceInfo | null; modes: DisplayModeInfo[]; onChange: (patch: Partial<ProfileDisplayTarget>) => void; onRemove: () => void }) {
+type DisplaySelectionProps = {
+  observed?: DisplayDeviceInfo | null;
+  onChange: (patch: Partial<ProfileDisplayTarget>) => void;
+  onRemove: () => void;
+};
+
+function DisplaySelectionToolbar({ target, onChange, onRemove }: DisplaySelectionProps & { target: ProfileDisplayTarget }) {
   const { t } = useTranslation();
-  if (!target) return <aside className="display-properties-panel is-empty"><strong>{t('profile.displayNoSelection')}</strong><span>{t('profile.displayNoSelectionHint')}</span></aside>;
-  const refreshState = getRefreshSelectionState(target, observed, modes);
+  return <div className="display-selection-toolbar" role="group" aria-label={t('setup.selectedDisplayActions')}>
+      {target.isPrimary ?
+        <span className="display-inspector-primary-state"><UiIcon name="star" size={16} />{t('profile.displayPrimary')}</span> :
+        <button type="button" className="secondary-button compact display-inspector-primary" title={t('setup.makeDisplayPrimary')} disabled={!target.enabled} onClick={() => onChange({ isPrimary: true })}>
+          <UiIcon name="star" size={16} />{t('setup.makeDisplayPrimaryShort')}
+        </button>}
+      <button type="button" className="secondary-button compact display-inspector-toggle" title={t(target.enabled ? 'setup.excludeDisplayFromLayout' : 'setup.includeDisplayInLayout')} onClick={() => onChange({ enabled: !target.enabled })}>
+        <UiIcon name={target.enabled ? 'desktopOff' : 'display'} size={16} />{t(target.enabled ? 'setup.disableDisplayInLayout' : 'setup.enableDisplayInLayout')}
+      </button>
+      <button type="button" className="danger-button compact display-inspector-remove" title={t('setup.removeDisplayFromLayout')} onClick={onRemove}>
+        <UiIcon name="trash" size={16} />{t('profile.removeDisplay')}
+      </button>
+  </div>;
+}
+
+function DisplayPropertiesPanel({ target, observed, modes, onChange }: Omit<DisplaySelectionProps, 'onRemove'> & {
+  target: ProfileDisplayTarget | null;
+  modes: DisplayModeInfo[];
+}) {
+  const { t } = useTranslation();
+  if (!target) return null;
+
+  const refreshState = getRefreshSelectionState(target, observed ?? null, modes);
   const refreshOptions = refreshState.modes;
   const isAutoHighest = getRefreshPolicy(target) === 'AutoHighest';
   const refreshPlaceholder = !observed
@@ -333,13 +405,66 @@ function DisplayPropertiesPanel({ target, observed, modes, onChange, onRemove }:
       : refreshOptions.length === 0
         ? t('profile.refreshPick')
         : undefined;
-  return <aside className="display-properties-panel" aria-label={t('profile.displayProperties')}>
-    <div className="display-properties-title"><div><strong>{observed?.name || target.identity.friendlyName || t('profile.displayUnknown')}</strong><span>{observed?.connectionTechnology || t('profile.displayConnectionUnknown')}</span></div><button className="danger-button compact display-remove-button" type="button" onClick={onRemove} title={t('profile.removeDisplay')}><UiIcon name="trash" size={14} />{t('profile.removeDisplay')}</button></div>
-    {observed?.catalogState === 'Unavailable' ? <p className="hint-line">{t('profile.displayStateUnavailable')}</p> : null}
-    <div className="display-property-section"><span className="display-property-heading"><IconBadge name="display" size={14} /><span>{t('profile.displayStatus')}</span></span><label className="toggle-row"><span>{t('profile.displayUsed')}</span><input type="checkbox" checked={target.enabled} onChange={(event) => onChange({ enabled: event.target.checked, isPrimary: event.target.checked ? target.isPrimary : false })} /></label></div>
-    <div className="display-property-section"><span className="display-property-heading"><IconBadge name="settings" size={14} /><span>{t('profile.displaySettings')}</span></span><label className="toggle-row"><span>{t('profile.displayPrimary')}</span><input type="checkbox" checked={target.isPrimary} disabled={!target.enabled} onChange={(event) => onChange({ isPrimary: event.target.checked })} /></label><div className="display-properties-grid"><label>{t('profile.positionX')}<input className="text-input" type="number" value={target.positionX} onFocus={(event) => event.target.select()} onChange={(event) => onChange({ positionX: Math.round(Number(event.target.value)) })} /></label><label>{t('profile.positionY')}<input className="text-input" type="number" value={target.positionY} onFocus={(event) => event.target.select()} onChange={(event) => onChange({ positionY: Math.round(Number(event.target.value)) })} /></label><label>{t('profile.width')}<input className="text-input" type="number" min="1" value={target.width} onFocus={(event) => event.target.select()} onChange={(event) => onChange({ width: Math.round(Number(event.target.value)), fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 })} /></label><label>{t('profile.height')}<input className="text-input" type="number" min="1" value={target.height} onFocus={(event) => event.target.select()} onChange={(event) => onChange({ height: Math.round(Number(event.target.value)), fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 })} /></label></div></div>
-    <div className="display-property-section"><span className="display-property-heading"><IconBadge name="refresh" size={14} /><span>{t('profile.refresh')}</span></span><div className="display-refresh-field"><div className="display-refresh-select"><select className="text-input" value={resolveRefreshSelectionKey(target, refreshOptions)} disabled={!isAutoHighest && refreshState.disabled} onChange={(event) => { if (event.target.value === 'auto') { onChange({ refreshPolicy: 'AutoHighest', fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 }); return; } const mode = refreshOptions.find((candidate) => modeKey(candidate) === event.target.value); if (mode) onChange({ refreshPolicy: 'Fixed', fixedRefreshRateNumerator: mode.refreshRateNumerator, fixedRefreshRateDenominator: mode.refreshRateDenominator, refreshRateNumerator: 0, refreshRateDenominator: 0 }); }}><option value="auto">{t('profile.refreshAuto')}</option>{refreshOptions.map((mode) => <option key={modeKey(mode)} value={modeKey(mode)}>{formatRefresh(mode.refreshRateHz)}</option>)}{!isAutoHighest && refreshOptions.length === 0 && hasValidFixedRefresh(target) ? <option value={fixedModeKey(target)}>{formatRefresh((target.fixedRefreshRateNumerator ?? 0) / (target.fixedRefreshRateDenominator ?? 1))}</option> : null}{refreshOptions.length === 0 && !hasValidFixedRefresh(target) && !isAutoHighest ? <option value="" disabled>{refreshPlaceholder}</option> : null}</select><span className="display-refresh-chevron" aria-hidden="true" /></div></div>{observed && !observed.isEnabled && getRefreshPolicy(target) === 'Fixed' && hasValidFixedRefresh(target) ? <p className="hint-line">{t('profile.refreshSavedHint')}</p> : null}{!observed ? <p className="hint-line">{t('profile.refreshMissingHint')}</p> : null}</div>
-  </aside>;
+  const refreshHint = !observed ? t('profile.refreshMissingHint')
+    : !observed.isEnabled && !isAutoHighest && hasValidFixedRefresh(target) ? t('profile.refreshSavedHint') : '';
+
+  const positionFields = <>
+    <label>X<input aria-label={t('profile.positionX')} className="text-input" type="number" value={target.positionX} onFocus={event => event.target.select()} onChange={event => onChange({ positionX: Math.round(Number(event.target.value)) })} /></label>
+    <label>Y<input aria-label={t('profile.positionY')} className="text-input" type="number" value={target.positionY} onFocus={event => event.target.select()} onChange={event => onChange({ positionY: Math.round(Number(event.target.value)) })} /></label>
+  </>;
+  const resolutionFields = <>
+    <label>{t('profile.width')}<input className="text-input" type="number" min="1" value={target.width} onFocus={event => event.target.select()} onChange={event => onChange({ width: Math.round(Number(event.target.value)), fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 })} /></label>
+    <label>{t('profile.height')}<input className="text-input" type="number" min="1" value={target.height} onFocus={event => event.target.select()} onChange={event => onChange({ height: Math.round(Number(event.target.value)), fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 })} /></label>
+  </>;
+
+  const refreshControl = <div className="display-refresh-field">
+    <div className="display-refresh-select">
+      <select id="display-refresh-rate" className="text-input" title={refreshHint || undefined}
+        value={resolveRefreshSelectionKey(target, refreshOptions)} disabled={!isAutoHighest && refreshState.disabled}
+        onChange={event => {
+          if (event.target.value === 'auto') {
+            onChange({ refreshPolicy: 'AutoHighest', fixedRefreshRateNumerator: 0, fixedRefreshRateDenominator: 0, refreshRateNumerator: 0, refreshRateDenominator: 0 });
+            return;
+          }
+          const mode = refreshOptions.find(candidate => modeKey(candidate) === event.target.value);
+          if (mode) onChange({ refreshPolicy: 'Fixed', fixedRefreshRateNumerator: mode.refreshRateNumerator, fixedRefreshRateDenominator: mode.refreshRateDenominator, refreshRateNumerator: 0, refreshRateDenominator: 0 });
+        }}>
+        <option value="auto">{t('profile.refreshAuto')}</option>
+        {refreshOptions.map(mode => <option key={modeKey(mode)} value={modeKey(mode)}>{formatRefresh(mode.refreshRateHz)}</option>)}
+        {!isAutoHighest && refreshOptions.length === 0 && hasValidFixedRefresh(target) ? <option value={fixedModeKey(target)}>{formatRefresh((target.fixedRefreshRateNumerator ?? 0) / (target.fixedRefreshRateDenominator ?? 1))}</option> : null}
+        {refreshOptions.length === 0 && !hasValidFixedRefresh(target) && !isAutoHighest ? <option value="" disabled>{refreshPlaceholder}</option> : null}
+      </select>
+      <span className="display-refresh-chevron" aria-hidden="true" />
+    </div>
+  </div>;
+
+  const name = observed?.name || target.identity.friendlyName || t('profile.displayUnknown');
+  const connection = (observed?.connectionTechnology || t('profile.displayConnectionUnknown'))
+    + (observed?.catalogState === 'Unavailable' ? ` · ${t('profile.displayStateUnavailable')}` : '');
+  return <section className="display-parameter-bar" aria-label={t('profile.displayProperties')}>
+    <div className="display-parameter-section">
+      <span className="display-parameter-heading">{t('setup.selectedDisplay')}</span>
+      <div className="display-parameter-identity">
+        <UiIcon name="display" size={20} />
+        <div>
+          <strong title={name}>{name}</strong>
+          <span title={connection}>{connection}</span>
+        </div>
+      </div>
+    </div>
+    <div className="display-parameter-section" role="group" aria-labelledby="display-position-heading">
+      <span id="display-position-heading" className="display-parameter-heading">{t('setup.displayPosition')}</span>
+      <div className="display-parameter-fields">{positionFields}</div>
+    </div>
+    <div className="display-parameter-section" role="group" aria-labelledby="display-resolution-heading">
+      <span id="display-resolution-heading" className="display-parameter-heading">{t('setup.displayResolution')}</span>
+      <div className="display-parameter-fields">{resolutionFields}</div>
+    </div>
+    <div className="display-parameter-section">
+      <label className="display-parameter-heading" htmlFor="display-refresh-rate">{t('profile.refresh')}</label>
+      {refreshControl}
+    </div>
+  </section>;
 }
 
 function modeKey(mode: Pick<ProfileDisplayTarget, 'refreshRateNumerator' | 'refreshRateDenominator'>) {

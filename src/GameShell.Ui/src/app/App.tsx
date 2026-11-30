@@ -10,13 +10,13 @@ import { useSetupPageActions } from '../features/setup/hooks/useSetupPageActions
 import { useSetupFeature } from '../features/setup/hooks/useSetupFeature';
 import { useDisplayConfigurationState } from '../features/profiles/hooks/useDisplayConfigurationState';
 import { steps } from '../features/setup/setupFlow';
-import { defaultGamingBehaviour, useSettingsFormState } from '../features/settings/hooks/useSettingsFormState';
+import { useSettingsFormState } from '../features/settings/hooks/useSettingsFormState';
 import { useAppRuntimeState } from './hooks/useAppRuntimeState';
 import { useSetupFlowController } from '../features/setup/hooks/useSetupFlowController';
 import { AppView } from './AppView';
 import { resolvePreferredProfileNameForPostSaveSelection } from '../features/profiles/utils';
 import { normalizeGamingProfileName } from '../features/profiles/utils';
-import { areTopologiesEqual, getProfileTopology, normalizeCanvasTopology, topologyFromLegacy, topologyToLegacy } from '../features/displays/displayTopology';
+import { activeLayoutForSetup, areTopologiesEqual, getProfileTopology, normalizeCanvasTopology, topologyFromLegacy, topologyToLegacy } from '../features/displays/displayTopology';
 import { createSettingsComparisonKey } from '../features/settings/settingsComparison';
 import { resolveWorkingProfileName } from '../features/setup/setupRouting';
 import { formatTransientOperation } from './status';
@@ -50,14 +50,14 @@ export function App() {
   const {
     displays, setDisplays, setIsRefreshingDisplays, setDisplayListError,
     selectedConsoleDisplay, setSelectedConsoleDisplay, selectedConsoleDisplays, setSelectedConsoleDisplays,
-    gamingLayout, setGamingLayout, workModeLayout, setWorkModeLayout,
+    setGamingLayout, workModeLayout, setWorkModeLayout,
     gamingProfiles, setGamingProfiles, activeGamingProfileName, setActiveGamingProfileName,
     gamingProfileBehaviours, gamingProfileLaunchers, gamingProfileHotkeys, gamingProfileControllerShortcuts,
     workModeControllerShortcut, setWorkModeControllerShortcut, profileHotkeyValidationError, setProfileHotkeyValidationError,
     profileControllerValidationError, setProfileControllerValidationError
   } = displayState;
   const formState = useSettingsFormState();
-  const { hotkeys, setHotkeys, launcher, setLauncher, language, gamingBehaviour, setGamingBehaviour, setWorkBehaviour, setFinishOptions } = formState;
+  const { hotkeys, setHotkeys, launcher, setLauncher, language, gamingBehaviour, setGamingBehaviour, workBehaviour, setWorkBehaviour, setFinishOptions } = formState;
 
   useEffect(() => {
     setI18nLanguage(language);
@@ -104,7 +104,6 @@ export function App() {
     profiles: gamingProfiles,
     selectedProfileName: editingProfileId ?? workingProfileName,
     isCreatingProfileFlow,
-    isFirstRun: isVeryFirstConfiguration,
     isEditingSection,
     gamingBehaviour,
     launcher,
@@ -121,7 +120,8 @@ export function App() {
     setShowOverwriteProfileDialog,
     markUnsavedChanges,
     setError,
-    setMessage
+    setMessage,
+    setTransientMessage
   });
 
   const flow = useSetupFlowController({
@@ -251,10 +251,9 @@ export function App() {
 
   const dashboardPage = useDashboardFeature({
     status,
-    launcher,
-    gamingLayout,
+    workModeLayout: settings?.workMode.defaultDisplayLayout ?? null,
+    enabledRestoreOptionCount: Object.values(workBehaviour).filter(Boolean).length,
     gamingProfiles,
-    gamingProfileLaunchers,
     activeGamingProfileName,
     selectedProfileName: selectedGamingBehaviourProfileName,
     globalWorkModeHotkey: hotkeys.workMode,
@@ -290,7 +289,7 @@ export function App() {
   });
 
   const setupNavigationFeature = useSetupNavigationFeature({
-    hasDefaultLayout: Boolean(workModeLayout?.displays.some((display) => display.isActive)),
+    hasDefaultLayout: workModeLayout !== null && activeLayoutForSetup(workModeLayout) !== null,
     setupMode,
     hasAdvancedInCreateProfileFlow,
     hasUnsavedChanges,
@@ -312,17 +311,6 @@ export function App() {
     resolveStepIndex: (stepId) => steps.findIndex((step) => step.id === stepId),
     applySettingsToState,
     resetDisplayProfileDraft: () => syncDisplayProfileDraft({ profileName: '', topology: { displays: [] } }),
-    hasFirstRunProfile: gamingProfiles.length > 0,
-    resetFirstRunProfile: () => {
-      displayWorkflow.discardFirstRunProfile();
-      setLauncher('None');
-      setGamingBehaviour({ ...defaultGamingBehaviour });
-      setHotkeys(current => ({ ...current, gamingMode: '' }));
-      setProfileHotkeyValidationError(null);
-      setProfileControllerValidationError(null);
-      setFinishOptions(current => ({ ...current, startupProfileId: null,
-        startupBehavior: current.startupBehavior === 'AlwaysProfile' ? 'AlwaysWorkMode' : current.startupBehavior }));
-    },
     setPendingNavigationAction,
     setPendingOverwriteProfileAction,
     setShowOverwriteProfileDialog,
@@ -355,6 +343,7 @@ export function App() {
     selectedProfileName: workingProfileName,
     workModeLayout,
     workModeSavedLayout: settings?.workMode?.defaultDisplayLayout ?? null,
+    onCaptureWorkLayout: setWorkModeLayout,
     onWorkModeDraftChange: handleWorkModeDraftChange
   });
 

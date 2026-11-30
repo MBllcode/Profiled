@@ -7,7 +7,9 @@ public sealed class FileLoggerProvider : ILoggerProvider
 {
     internal const long MaxFileBytes = 10 * 1024 * 1024;
     internal const int RetainedFileCount = 7;
+    private static readonly Lock Gate = new();
     private readonly string? _logsDirectory;
+    private string? _lastWrittenPath;
 
     public FileLoggerProvider()
     {
@@ -27,7 +29,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         }
     }
 
-    public ILogger CreateLogger(string categoryName) => new FileLogger(_logsDirectory, categoryName);
+    public ILogger CreateLogger(string categoryName) => new FileLogger(this, categoryName);
 
     public void Dispose()
     {
@@ -35,13 +37,12 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     private sealed class FileLogger : ILogger
     {
-        private static readonly Lock Gate = new();
+        private readonly FileLoggerProvider _provider;
         private readonly string _categoryName;
-        private readonly string? _logsDirectory;
 
-        public FileLogger(string? logsDirectory, string categoryName)
+        public FileLogger(FileLoggerProvider provider, string categoryName)
         {
-            _logsDirectory = logsDirectory;
+            _provider = provider;
             _categoryName = categoryName;
         }
 
@@ -56,7 +57,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
             Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            if (!IsEnabled(logLevel) || _logsDirectory is null)
+            if (!IsEnabled(logLevel) || _provider._logsDirectory is not { } logsDirectory)
             {
                 return;
             }
@@ -71,11 +72,18 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
                 lock (Gate)
                 {
-                    var path = GetWritablePath(_logsDirectory, DateTime.Now);
-                    using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-                    using var writer = new StreamWriter(stream);
-                    writer.WriteLine(line);
-                    CleanupOldFiles(_logsDirectory);
+                    var path = GetWritablePath(logsDirectory, DateTime.Now);
+                    using (var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
+                    using (var writer = new StreamWriter(stream))
+                    {
+                        writer.WriteLine(line);
+                    }
+
+                    if (!string.Equals(path, _provider._lastWrittenPath, StringComparison.Ordinal))
+                    {
+                        CleanupOldFiles(logsDirectory, path);
+                        _provider._lastWrittenPath = path;
+                    }
                 }
             }
             catch
@@ -103,12 +111,13 @@ public sealed class FileLoggerProvider : ILoggerProvider
             }
         }
 
-        private static void CleanupOldFiles(string directory)
+        private static void CleanupOldFiles(string directory, string currentPath)
         {
             var files = Directory.GetFiles(directory, "gameshell-*.log")
+                .Where(path => !string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(File.GetLastWriteTimeUtc)
                 .ToArray();
-            foreach (var file in files.Skip(RetainedFileCount))
+            foreach (var file in files.Skip(RetainedFileCount - 1))
             {
                 try { File.Delete(file); } catch { }
             }

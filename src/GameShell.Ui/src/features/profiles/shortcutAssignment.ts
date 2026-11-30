@@ -1,6 +1,6 @@
 import type { ControllerShortcutSettings } from '../../bridge/contracts.ts';
 import { isDuplicateProfileControllerShortcut, isDuplicateWorkModeControllerShortcut, isSameControllerShortcut, normalizeControllerButtons } from '../shortcuts/controllers.ts';
-import { normalizeHotkeyForDisplay } from '../shortcuts/hotkeys.ts';
+import { normalizeHotkeyForDisplay, normalizeHotkeyValue } from '../shortcuts/hotkeys.ts';
 import { isDuplicateProfileEnterHotkey, isDuplicateWorkModeHotkey, type GamingProfileControllerShortcutMap, type GamingProfileHotkeysMap } from './utils.ts';
 
 type HotkeyState = { enterProfile: string };
@@ -14,7 +14,7 @@ type AssignmentResult<T> = {
 export function tryAssignProfileHotkey(profileName: string, candidate: string, profileHotkeys: GamingProfileHotkeysMap, workModeHotkey: string): AssignmentResult<GamingProfileHotkeysMap> {
   const normalizedCandidate = normalizeHotkeyForDisplay(candidate);
   const conflict = isDuplicateProfileEnterHotkey(profileName, normalizedCandidate, profileHotkeys)
-    || (normalizedCandidate.length > 0 && normalizedCandidate.toUpperCase() === workModeHotkey.trim().toUpperCase());
+    || (normalizedCandidate.length > 0 && normalizeHotkeyValue(normalizedCandidate) === normalizeHotkeyValue(workModeHotkey));
   if (conflict) return { accepted: false, value: profileHotkeys, validationResult: 'Conflict' };
 
   return {

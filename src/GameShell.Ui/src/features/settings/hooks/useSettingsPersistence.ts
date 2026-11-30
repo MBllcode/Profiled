@@ -70,7 +70,7 @@ export function useSettingsPersistence({
     setError(null);
 
     const hasPendingSettingsOverride = pendingSettingsOverrideRef.current !== null;
-    if (!hasUnsavedChanges && !hasPendingSettingsOverride) {
+    if (setupMode !== 'FirstRun' && !hasUnsavedChanges && !hasPendingSettingsOverride) {
       setSetupMode('None');
       setBootstrapRoute('Dashboard');
       setEditingProfileId(null);

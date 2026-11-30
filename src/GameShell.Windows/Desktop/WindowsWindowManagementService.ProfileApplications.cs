@@ -2,13 +2,14 @@ using GameShell.Core.Displays;
 using GameShell.Core.Settings;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Extensions.Logging;
 
 namespace GameShell.Windows.Desktop;
 
 public sealed partial class WindowsWindowManagementService
 {
-    internal static async Task<IntPtr> OpenProfileApplicationAsync(
+    internal static async Task OpenProfileApplicationAsync(
         ProfileApplication application,
         DisplayPathSnapshot? display,
         bool hideTaskbar,
@@ -22,6 +23,7 @@ public sealed partial class WindowsWindowManagementService
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        sessionApplications.CancelPendingCloseFor(application.ExecutablePath);
         var isExecutable = string.Equals(Path.GetExtension(application.ExecutablePath), ".exe", StringComparison.OrdinalIgnoreCase);
         var alternateExecutable = application.RunMinimized
             ? PlayniteSessionApplication.GetAlternateExecutable(application.ExecutablePath)
@@ -54,11 +56,10 @@ public sealed partial class WindowsWindowManagementService
                 SetForegroundWindow(window);
             }
             logger.LogInformation("[PROFILE APPLICATION WINDOW] App={Application} Stage=DefaultWindow", applicationName);
-            return IntPtr.Zero;
+            return;
         }
 
         var assignedDisplay = display ?? throw new InvalidOperationException("The assigned display is unavailable.");
-        var measuredWindows = new HashSet<IntPtr>();
         await StabilizeApplicationWindowAsync(
             () =>
             {
@@ -72,17 +73,10 @@ public sealed partial class WindowsWindowManagementService
                 return candidate;
             },
             IsIconicProfileWindow,
-            candidate =>
-            {
-                var firstPlacement = measuredWindows.Add(candidate);
-                if (firstPlacement) LogProfileWindowGeometry(logger, applicationName, "BeforePlacement", candidate);
-                PlaceMinimizedProfileApplicationWindow(candidate, assignedDisplay, hideTaskbar);
-                if (firstPlacement) LogProfileWindowGeometry(logger, applicationName, "AfterPlacement", candidate);
-            },
+            candidate => PlaceMinimizedProfileApplicationWindow(candidate, assignedDisplay, hideTaskbar),
             cancellationToken,
             observeStartup: observeStartup && alternateExecutable is null);
-        LogProfileWindowGeometry(logger, applicationName, "Settled", window);
-        return window;
+        logger.LogInformation("[PROFILE APPLICATION WINDOW] App={Application} Stage=Minimized", applicationName);
 
         IntPtr FindWindowForExecutable()
         {
@@ -116,17 +110,77 @@ public sealed partial class WindowsWindowManagementService
         }
     }
 
-    internal static bool RequestSessionApplicationClose(Process process, IntPtr window)
+    internal static bool RequestSessionApplicationClose(Process process, ref IntPtr window)
     {
-        if (window != IntPtr.Zero && IsWindowVisible(window)
-            && GetWindowThreadProcessId(window, out var processId) != 0 && processId == process.Id
-            && PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero))
+        var processId = process.Id;
+        if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out var knownOwnerPid) == 0 || knownOwnerPid != processId)
         {
-            return true;
+            process.Refresh();
+            window = process.MainWindowHandle;
         }
 
-        return process.CloseMainWindow();
+        return window != IntPtr.Zero && IsWindowVisible(window) && IsWindowEnabled(window)
+            && GetWindowThreadProcessId(window, out var ownerPid) != 0 && ownerPid == processId
+            && PostMessage(window, WmClose, IntPtr.Zero, IntPtr.Zero);
     }
+
+    internal static bool RequestRekordboxClose(Process process, Func<bool> stillClosing)
+    {
+        const uint ownerWindow = 4;
+        const int windowStyle = -16;
+        const int captionWithSystemMenu = 0x00C80000;
+        const int systemCommand = 0x0112;
+        const int closeCommand = 0xF060;
+        var processId = process.Id;
+        var selectedWindow = IntPtr.Zero;
+        var largestArea = 0L;
+        var caption = new StringBuilder(256);
+
+        // The first main-window candidate can belong to a secondary rekordbox panel.
+        EnumWindows((window, _) =>
+        {
+            if (GetWindowThreadProcessId(window, out var ownerProcessId) == 0 || ownerProcessId != processId
+                || !IsWindowVisible(window) || !IsWindowEnabled(window) || IsCloaked(window)
+                || GetWindow(window, ownerWindow) != IntPtr.Zero
+                || (GetApplicationWindowStyle(window, ExtendedWindowStyle) & (ToolWindow | NoActivateWindow)) != 0
+                || (GetApplicationWindowStyle(window, windowStyle) & captionWithSystemMenu) != captionWithSystemMenu
+                || GetWindowText(window, caption, caption.Capacity) == 0
+                || !IsRekordboxWindowTitle(caption.ToString())
+                || !GetWindowRect(window, out var bounds))
+            {
+                return true;
+            }
+
+            var area = (long)bounds.Width * bounds.Height;
+            if (area > largestArea)
+            {
+                selectedWindow = window;
+                largestArea = area;
+            }
+            return true;
+        }, IntPtr.Zero);
+
+        return selectedWindow != IntPtr.Zero && IsWindowEnabled(selectedWindow)
+            && GetWindowThreadProcessId(selectedWindow, out var selectedProcessId) != 0 && selectedProcessId == processId
+            && !process.HasExited && stillClosing()
+            && PostMessage(selectedWindow, systemCommand, new IntPtr(closeCommand), IntPtr.Zero);
+    }
+
+    internal static bool IsRekordboxWindowTitle(string title) =>
+        title.Equals("rekordbox", StringComparison.OrdinalIgnoreCase)
+        || (title.StartsWith("rekordbox ", StringComparison.OrdinalIgnoreCase)
+            && title.Length > 10 && char.IsAsciiDigit(title[10]))
+        || title.StartsWith("rekordbox - ", StringComparison.OrdinalIgnoreCase)
+        || title.EndsWith(" - rekordbox", StringComparison.OrdinalIgnoreCase);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowEnabled(IntPtr window);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")]
+    private static extern int GetWindowText(IntPtr window, StringBuilder caption, int maximumCount);
 
     internal static async Task StabilizeApplicationWindowAsync(
         Func<IntPtr> findWindow, Func<IntPtr, bool> correctlyPlaced, Action<IntPtr> place,
@@ -162,8 +216,6 @@ public sealed partial class WindowsWindowManagementService
             : "No application window was found within 25 seconds.");
     }
 
-    [DllImport("user32.dll", EntryPoint = "MonitorFromWindow")]
-    private static extern IntPtr MonitorFromProfileWindow(IntPtr window, uint flags);
     [DllImport("user32.dll", EntryPoint = "IsIconic")]
     private static extern bool IsIconicProfileWindow(IntPtr window);
 

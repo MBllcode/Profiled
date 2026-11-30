@@ -1,22 +1,18 @@
 import type { Profile } from '../../profiles/profileModel';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppStatus, DisplayLayoutSnapshot } from '../../../bridge/contracts';
-import type { DashboardPageProps } from '../DashboardPage';
-import type { GamingProfileLauncherMap } from '../../profiles/utils';
 import type { SettingsPayloadOverrides } from '../../settings/buildSettingsPayload';
-import { steps } from '../../setup/setupFlow';
+import { steps, type SettingsStepId, type SetupMode } from '../../setup/setupFlow';
 import { useDashboardActions } from './useDashboardActions';
 import { useDashboardSetupActions } from './useDashboardSetupActions';
-import type { SetupMode } from '../../setup/setupFlow';
 import type { BootstrapRoute } from '../../setup/setupRouting';
 import type { GamingBehaviourState } from '../../settings/hooks/useSettingsFormState';
 
 type Options = {
   status: AppStatus;
-  launcher: DashboardPageProps['launcher'];
-  gamingLayout: DisplayLayoutSnapshot | null;
+  workModeLayout: DisplayLayoutSnapshot | null;
+  enabledRestoreOptionCount: number;
   gamingProfiles: Profile[];
-  gamingProfileLaunchers: GamingProfileLauncherMap;
   activeGamingProfileName: string | null;
   selectedProfileName: string;
   globalWorkModeHotkey: string;
@@ -91,10 +87,9 @@ export function useDashboardFeature(options: Options) {
 
   return {
       status: options.status,
-      launcher: options.launcher,
-      gamingLayout: options.gamingLayout,
+      workModeLayout: options.workModeLayout,
+      enabledRestoreOptionCount: options.enabledRestoreOptionCount,
       gamingProfiles: options.gamingProfiles,
-      gamingProfileLaunchers: options.gamingProfileLaunchers,
       activeProfileName: options.activeGamingProfileName,
       selectedProfileName: options.selectedProfileName,
       globalWorkModeHotkey: options.globalWorkModeHotkey,
@@ -102,10 +97,17 @@ export function useDashboardFeature(options: Options) {
       isRemovingProfile: options.isRemovingProfile,
       message: options.message,
       hasError: options.hasError,
+      displayFailure: dashboardActions.displayFailure,
       runModeCommand: dashboardActions.runModeCommand,
       deleteSelectedProfile: dashboardActions.deleteSelectedProfile,
-      selectProfile: options.setSelectedProfileName,
+      selectProfile: (profileName: string) => {
+        if (profileName !== options.selectedProfileName) dashboardActions.clearDisplayFailure();
+        options.setSelectedProfileName(profileName);
+      },
       createProfile: setupActions.createProfile,
-      editSettings: setupActions.editSettings
+      editSettings: (stepId: SettingsStepId, profileName?: string) => {
+        dashboardActions.clearDisplayFailure();
+        setupActions.editSettings(stepId, profileName);
+      }
   };
 }

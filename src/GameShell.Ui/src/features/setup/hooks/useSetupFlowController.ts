@@ -7,7 +7,7 @@ import type { LauncherType } from '../../profiles/profileCommands';
 import type { GamingBehaviourState, HotkeySettingsState } from '../../settings/hooks/useSettingsFormState';
 import { syncActiveDisplaySelections } from '../../displays/syncActiveDisplaySelections';
 import { defaultProfileHotkeys } from '../../settings/hooks/useSettingsFormState';
-import { resolveSetupSteps, steps, type SetupMode, type StepId } from '../setupFlow';
+import { resolveSetupStep, type SetupMode, type StepId } from '../setupFlow';
 import { normalizeHotkeyForDisplay } from '../../shortcuts/hotkeys';
 
 type Options = {
@@ -34,12 +34,7 @@ type Options = {
 };
 
 export function useSetupFlowController(options: Options) {
-  const { activeSteps, activeStepIndexes } = resolveSetupSteps(options.setupMode);
-  const fallbackStepIndex = activeStepIndexes[0] ?? 0;
-  const currentFlowPosition = activeStepIndexes.indexOf(options.stepIndex);
-  const resolvedFlowPosition = currentFlowPosition >= 0 ? currentFlowPosition : 0;
-  const resolvedStepIndex = currentFlowPosition >= 0 ? options.stepIndex : fallbackStepIndex;
-  const currentStep = steps[resolvedStepIndex] ?? steps[0];
+  const { activeSteps, activeStepIndexes, currentStep, resolvedFlowPosition } = resolveSetupStep(options.setupMode, options.stepIndex);
 
   useEffect(() => {
     // Discovery refreshes are observational. Console display defaults are

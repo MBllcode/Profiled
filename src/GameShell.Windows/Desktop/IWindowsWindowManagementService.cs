@@ -4,6 +4,12 @@ namespace GameShell.Windows.Desktop;
 
 public interface IWindowsWindowManagementService
 {
+    void CaptureOpenWindowPlacements();
+
+    void RecordUnavailableWindowMonitors();
+
+    Task CompleteWindowPlacementRestoreAsync(bool restore, CancellationToken cancellationToken);
+
     bool SetDesktopIconsVisible(bool visible);
 
     bool SetTaskbarsVisible(bool visible);

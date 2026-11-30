@@ -42,6 +42,8 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
         _gameSessionMonitor.GameExited += OnGameExited;
     }
 
+    public event EventHandler? StateChanged;
+
     public ProfileSessionSnapshot GetSnapshot()
     {
         lock (_stateGate)
@@ -269,8 +271,11 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
             else
             {
                 _logger.LogInformation("RUNTIME STATE UPDATE Source=GameDetected SessionId={SessionId} ignored because session state is {State}.", _snapshot.SessionGeneration, _snapshot.State);
+                return;
             }
         }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async void OnGameExited(object? sender, GameSessionEventArgs args)
@@ -341,6 +346,8 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
         {
             SetStateLocked(state, profileName, error, "ProfileSessionManager", gamePid, gameProcess, null, null);
         }
+
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void SetStateLocked(
@@ -365,11 +372,19 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
             nextGameProcess = null;
         }
 
+        var changedAt = DateTimeOffset.Now;
         _snapshot = new ProfileSessionSnapshot
         {
             State = state,
             SessionGeneration = _sessionGeneration,
             ProfileName = profileName,
+            ActivatedAt = state switch
+            {
+                ProfileSessionState.Idle or ProfileSessionState.EnteringProfile or ProfileSessionState.Faulted => null,
+                ProfileSessionState.ProfileActive or ProfileSessionState.LauncherActive
+                    when previous.State == ProfileSessionState.EnteringProfile => changedAt,
+                _ => previous.ActivatedAt
+            },
             ActivationFingerprint = string.Equals(profileName, previous.ProfileName, StringComparison.OrdinalIgnoreCase)
                 ? previous.ActivationFingerprint
                 : null,
@@ -378,7 +393,7 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
             ActiveGameProcess = nextGameProcess,
             LauncherPid = nextLauncherPid,
             LauncherProcess = nextLauncherProcess,
-            ChangedAt = DateTimeOffset.Now
+            ChangedAt = changedAt
         };
         _logger.LogInformation("[GAME SESSION STATE] OldState={OldState} NewState={NewState} LauncherPid={LauncherPid} GamePid={GamePid} GameProcess={GameProcess} Reason={Reason}.", previous.State, state, nextLauncherPid?.ToString() ?? "unknown", nextGamePid?.ToString() ?? "unknown", nextGameProcess ?? "unknown", source);
         _logger.LogInformation("RUNTIME STATE UPDATE Source={Source} SessionId={SessionId} OldState={OldState} NewState={NewState}.", source, _sessionGeneration, previous.State, state);

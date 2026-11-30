@@ -18,8 +18,13 @@ internal static class ProfileFileSearch
     internal sealed record Result(string[] Paths, bool Scanning, bool Limited, int IndexedCount);
     internal static Result Search(string query, string? folder)
     {
+        query = query.Trim();
+        if (query.Length < 2) return new([], false, false, 0);
         var key = string.IsNullOrWhiteSpace(folder) ? "" : Path.GetFullPath(folder);
         if (key.Length > 0 && !Directory.Exists(key)) throw new DirectoryNotFoundException("Search folder is unavailable.");
+        string[] files;
+        bool scanning;
+        bool limited;
         lock (Sync)
         {
             if (!Cache.TryGetValue(key, out var entry) || (!entry.Scanning && DateTime.UtcNow - entry.Created > TimeSpan.FromMinutes(30)))
@@ -35,11 +40,32 @@ internal static class ProfileFileSearch
                 var target = entry;
                 _ = Task.Run(() => ScanAsync(key, target));
             }
-            var paths = query.Trim().Length < 2 ? [] : entry.Files
-                .Where(path => Path.GetFileName(path).Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(path => Path.GetFileName(path).StartsWith(query.Trim(), StringComparison.OrdinalIgnoreCase))
-                .ThenBy(path => path.Length).Take(40).ToArray();
-            return new(paths, entry.Scanning, entry.Limited, entry.Files.Length);
+            files = entry.Files;
+            scanning = entry.Scanning;
+            limited = entry.Limited;
+        }
+        return new(Rank(files, query), scanning, limited, files.Length);
+    }
+
+    internal static string[] Rank(IEnumerable<string> files, string query)
+    {
+        var terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return files.Select(path => (Path: path, Rank: MatchRank(Path.GetFileName(path))))
+            .Where(match => match.Rank < int.MaxValue)
+            .OrderBy(match => match.Rank)
+            .ThenBy(match => Path.GetFileName(match.Path).Length)
+            .ThenBy(match => match.Path, StringComparer.OrdinalIgnoreCase)
+            .Take(40).Select(match => match.Path).ToArray();
+
+        int MatchRank(string name)
+        {
+            const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+            if (name.Equals(query, comparison)) return 0;
+            var stem = Path.GetFileNameWithoutExtension(name);
+            if (stem.Equals(query, comparison)) return 1;
+            if (stem.StartsWith(query, comparison)) return 2;
+            if (name.Contains(query, comparison)) return 3;
+            return terms.All(term => name.Contains(term, comparison)) ? 4 : int.MaxValue;
         }
     }
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)

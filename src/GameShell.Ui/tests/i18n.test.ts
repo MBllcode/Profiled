@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { FIRST_RUN_STEPS } from '../src/features/setup/setupFlow.ts';
+import { getSetupSteps } from '../src/features/setup/setupFlow.ts';
 import { getI18n, setI18nLanguage } from '../src/i18n/i18n.ts';
 import { DEFAULT_LANGUAGE, detectPreferredLanguage, normalizeLanguageCode } from '../src/i18n/language.ts';
 import { summarizeLayout } from '../src/features/displays/displayTopology.ts';
@@ -95,21 +95,21 @@ test('valid keyboard and controller candidates update drafts while conflicts do 
 });
 
 test('first-run steps are defined through translation keys instead of hardcoded Polish strings', () => {
-  assert.ok(FIRST_RUN_STEPS.length > 0);
-  assert.ok(FIRST_RUN_STEPS.every((step) => typeof step.titleKey === 'string' && typeof step.subtitleKey === 'string'));
-  assert.ok(!FIRST_RUN_STEPS.some((step) => step.title === 'Start' || step.title === 'Pierwsza konfiguracja'));
+  const steps = getSetupSteps('FirstRun');
+  assert.ok(steps.length > 0);
+  assert.ok(steps.every((step) => typeof step.titleKey === 'string' && step.titleKey.includes('.')));
 });
 
 test('runtime language change updates the active i18n instance immediately', () => {
   const i18n = getI18n();
 
   setI18nLanguage('pl');
-  assert.equal(i18n.t('setup.welcomeTitle'), 'Konfiguracja GameShell');
+  assert.equal(i18n.t('setup.welcomeTitle'), 'Skonfiguruj Profiled');
   assert.equal(i18n.t('setup.back'), 'Wróć');
   assert.equal(i18n.t('setup.next'), 'Dalej');
 
   setI18nLanguage('en');
-  assert.equal(i18n.t('setup.welcomeTitle'), 'GameShell setup');
+  assert.equal(i18n.t('setup.welcomeTitle'), 'Set up Profiled');
   assert.equal(i18n.t('setup.back'), 'Back');
   assert.equal(i18n.t('setup.next'), 'Next');
 });
@@ -119,9 +119,9 @@ test('dashboard footer strings use Polish translations instead of falling back t
 
   setI18nLanguage('pl');
   assert.equal(i18n.t('dashboard.editSection'), 'Edytujesz wybraną sekcję.');
-  assert.equal(i18n.t('dashboard.createProfileHint'), 'Utwórz nowy profil i przejdź przez kroki konfiguracji.');
+  assert.equal(i18n.t('dashboard.createProfileHint'), 'Nazwij profil i wybierz jego ekrany.');
   assert.equal(i18n.t('dashboard.switchingTo', { mode: 'Work Mode' }), 'Przełączanie do Work Mode...');
-  assert.equal(i18n.t('dashboard.enterWorkModeCompleted'), 'Przywrócono konfigurację domyślną.');
+  assert.equal(i18n.t('dashboard.enterWorkModeCompleted'), 'Zakończono profil.');
   assert.equal(i18n.t('dashboard.enterGamingProfileCompleted'), 'Wejście do profilu zakończone.');
 
   setI18nLanguage('en');
@@ -192,7 +192,7 @@ test('first-run components rely on translation keys rather than hardcoded Polish
     '../src/features/profiles/components/ProfileBehaviourStep.tsx',
     '../src/features/settings/components/WorkBehaviourStep.tsx',
     '../src/features/shortcuts/components/ControllerStep.tsx',
-    '../src/features/setup/components/FinishStep.tsx',
+    '../src/features/setup/components/FirstRunLayoutStep.tsx',
     '../src/features/setup/ProfileSetupPage.tsx'
   ];
 
@@ -206,8 +206,8 @@ test('first-run components rely on translation keys rather than hardcoded Polish
 test('transition completion confirms the actual target in both languages', () => {
   setI18nLanguage('en');
   assert.equal(getI18n().t('dashboard.profileActivated', { name: 'Football' }), 'Profile activated: Football.');
-  assert.equal(getI18n().t('dashboard.enterWorkModeCompleted'), 'Default setup restored.');
+  assert.equal(getI18n().t('dashboard.enterWorkModeCompleted'), 'Profile ended.');
   setI18nLanguage('pl');
   assert.equal(getI18n().t('dashboard.profileActivated', { name: 'Football' }), 'Aktywowano profil: Football.');
-  assert.equal(getI18n().t('dashboard.enterWorkModeCompleted'), 'Przywrócono konfigurację domyślną.');
+  assert.equal(getI18n().t('dashboard.enterWorkModeCompleted'), 'Zakończono profil.');
 });

@@ -24,10 +24,6 @@ public interface IDisplayConfigurationService : IDisplayQueryService, IDisplayLa
 
 public interface IDisplayLayoutApplicationService
 {
-    Task<DisplayOperationResult> ValidateLayoutAsync(
-        DisplayLayoutSnapshot snapshot,
-        CancellationToken cancellationToken = default);
-
     Task<DisplayOperationResult> ApplyLayoutAsync(
         DisplayLayoutSnapshot snapshot,
         CancellationToken cancellationToken = default);
@@ -87,27 +83,6 @@ public interface IDisplayTransitionService
 
     Task<DisplayTransitionResult> EnterWorkModeAsync(
         DisplayLayoutSnapshot? defaultDisplayLayout,
-        CancellationToken cancellationToken = default);
-
-    Task<DisplayTransitionResult> TestConsoleDisplayAsync(
-        DisplayIdentity? consoleDisplay,
-        CancellationToken cancellationToken = default);
-
-    Task<DisplayTransitionResult> TestConsoleDisplayAsync(
-        IReadOnlyCollection<DisplayIdentity>? consoleDisplays,
-        CancellationToken cancellationToken = default)
-    {
-        return TestConsoleDisplayAsync(consoleDisplays?.FirstOrDefault(), cancellationToken);
-    }
-
-    Task<DisplayTransitionResult> TestGamingLayoutAsync(
-        DisplayLayoutSnapshot? gamingLayout,
-        CancellationToken cancellationToken = default);
-
-    Task<DisplayTransitionResult> ConfirmPendingTestAsync(
-        CancellationToken cancellationToken = default);
-
-    Task<DisplayTransitionResult> RestorePendingTestAsync(
         CancellationToken cancellationToken = default);
 
     Task<DisplayTransitionResult> RestorePreviousLayoutAsync(

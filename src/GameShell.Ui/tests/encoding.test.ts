@@ -16,7 +16,7 @@ function collectSourceFiles(directory: URL): URL[] {
 }
 
 const requiredPolishCopy = [
-  'Zachowanie profilu',
+  'Co zmienia profil',
   'Skróty profilu',
   'Zapisz zmiany',
   'Panel główny',

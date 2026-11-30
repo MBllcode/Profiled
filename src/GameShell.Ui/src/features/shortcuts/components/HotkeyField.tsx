@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
 import { formatHotkey, isClearHotkeyEvent } from '../hotkeys';
@@ -6,21 +6,20 @@ import { formatHotkey, isClearHotkeyEvent } from '../hotkeys';
 export function HotkeyField({
   value,
   onChange,
-  placeholder,
+  isListening,
+  onListeningChange,
   disabled = false,
   error = null
 }: {
   value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
+  onChange: (value: string) => boolean;
+  isListening: boolean;
+  onListeningChange: (value: boolean) => void;
   disabled?: boolean;
   error?: string | null;
 }) {
   const { t } = useTranslation();
-  const hintId = useId();
   const errorId = useId();
-  const [isListening, setIsListening] = useState(false);
-  const hasValue = value.trim().length > 0;
 
   useEffect(() => {
     return () => {
@@ -30,23 +29,18 @@ export function HotkeyField({
     };
   }, []);
 
-  const helperText = isListening
-    ? t('shortcut.listening')
-    : hasValue
-      ? t('shortcut.keyboardSaved')
-      : t('shortcut.clickToRecord');
-
   return (
     <div className={`hotkey-field ${isListening ? 'is-listening' : ''} ${disabled ? 'is-disabled' : ''}`}>
       <div className="hotkey-field-input-wrap">
         <input
           className="hotkey-input"
-          value={value}
+          value={isListening && !error ? '' : value}
           readOnly
           disabled={disabled}
-          placeholder={placeholder}
+          placeholder={t(isListening ? 'shortcut.keyboardWaiting' : 'shortcut.keyboardPlaceholder')}
+          aria-label={t('shortcut.keyboardLabel')}
           aria-invalid={error ? 'true' : 'false'}
-          aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+          aria-describedby={error ? errorId : undefined}
           onMouseDown={() => {
             void sendBridgeCommand('setHotkeyCaptureActive', { active: true }).catch(() => {
               // Bridge may be unavailable (e.g. preview mode); ignore.
@@ -56,14 +50,14 @@ export function HotkeyField({
             void sendBridgeCommand('setHotkeyCaptureActive', { active: true }).catch(() => {
               // Bridge may be unavailable (e.g. preview mode); ignore and keep local capture behavior.
             });
-            setIsListening(true);
+            onListeningChange(true);
             event.currentTarget.select();
           }}
           onBlur={() => {
             void sendBridgeCommand('setHotkeyCaptureActive', { active: false }).catch(() => {
               // Ignore bridge sync errors.
             });
-            setIsListening(false);
+            onListeningChange(false);
           }}
           onKeyDown={(event) => {
             if (disabled) {
@@ -73,21 +67,17 @@ export function HotkeyField({
             event.preventDefault();
             event.stopPropagation();
             if (isClearHotkeyEvent(event)) {
-              onChange('');
+              if (event.key === 'Escape' || onChange('')) event.currentTarget.blur();
               return;
             }
 
             const hotkey = formatHotkey(event);
-            if (hotkey) {
-              onChange(hotkey);
-            }
+            if (hotkey && onChange(hotkey)) event.currentTarget.blur();
           }}
           onPaste={(event) => event.preventDefault()}
           onDrop={(event) => event.preventDefault()}
         />
-        {isListening ? <span className="hotkey-listening-badge">{t('shortcut.listening')}</span> : null}
       </div>
-      <p id={hintId} className="hotkey-field-hint">{helperText}</p>
       {error ? (
         <div id={errorId} className="field-validation-error" role="alert">
           {error}

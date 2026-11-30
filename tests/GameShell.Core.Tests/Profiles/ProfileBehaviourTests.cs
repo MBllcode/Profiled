@@ -46,6 +46,18 @@ public sealed class ProfileBehaviourTests
     }
 
     [Theory]
+    [InlineData("rekordbox", true)]
+    [InlineData("rekordbox 7", true)]
+    [InlineData("My library - REKORDBOX", true)]
+    [InlineData("rekordbox Panel", false)]
+    [InlineData("rekordboxAgent", false)]
+    [InlineData("MIDI mapping", false)]
+    public void RekordboxCloseTargetsWindowsWithTheApplicationTitle(string title, bool expected)
+    {
+        Assert.Equal(expected, WindowsWindowManagementService.IsRekordboxWindowTitle(title));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task WorkMode_OnlyRequestsCloseForProcessesStartedByTheSession(bool closeApplications)
@@ -175,6 +187,27 @@ public sealed class ProfileBehaviourTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WorkWorkflow_RestoresOrDiscardsWindowPlacementsAccordingToSetting(bool restore)
+    {
+        var effects = new Effects();
+        var service = new NativeModeWorkflowService(NullLogger<NativeModeWorkflowService>.Instance,
+            new Runtime(), effects, effects, effects);
+        var settings = new AppSettings { Gaming = Behaviour(1 << 3) };
+        settings.WorkMode.DoNotMinimizeWindows = restore;
+
+        Assert.True((await service.PrepareGamingWorkflowAsync(settings, GameShellMode.GamingProfile)).Success);
+        Assert.Equal(0, effects.ActionCountAtWindowCapture);
+        Assert.True((await service.CompleteGamingWorkflowAsync(settings, GameShellMode.GamingProfile)).Success);
+        Assert.True(effects.CheckedUnavailableWindowMonitors);
+        Assert.True((await service.PrepareWorkWorkflowAsync(settings)).Success);
+        Assert.Null(effects.RestoreWindowPlacements);
+        Assert.True((await service.RunWorkWorkflowAsync(settings)).Success);
+        Assert.Equal(restore, effects.RestoreWindowPlacements);
+    }
+
+    [Theory]
     [InlineData(0, "icons")]
     [InlineData(1, "taskbar")]
     [InlineData(2, "close")]
@@ -223,7 +256,17 @@ public sealed class ProfileBehaviourTests
     private sealed class Effects : IWindowsWindowManagementService, IWindowsCursorService, ILauncherProcessService
     {
         public List<string> Calls { get; } = [];
+        public int? ActionCountAtWindowCapture { get; private set; }
+        public bool? RestoreWindowPlacements { get; private set; }
+        public bool CheckedUnavailableWindowMonitors { get; private set; }
         public int IconFailuresRemaining { get; set; }
+        public void CaptureOpenWindowPlacements() => ActionCountAtWindowCapture = Calls.Count;
+        public void RecordUnavailableWindowMonitors() => CheckedUnavailableWindowMonitors = true;
+        public Task CompleteWindowPlacementRestoreAsync(bool restore, CancellationToken cancellationToken)
+        {
+            RestoreWindowPlacements = restore;
+            return Task.CompletedTask;
+        }
         public bool SetDesktopIconsVisible(bool visible) { Calls.Add("icons"); return IconFailuresRemaining-- <= 0; }
         public bool SetTaskbarsVisible(bool visible) { Calls.Add("taskbar"); return true; }
         public void CloseVisibleWindows(GameShellSettings behaviour) => Calls.Add("close");

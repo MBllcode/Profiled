@@ -174,19 +174,18 @@ public sealed class WindowsDisplayConfigurationService : IDisplayConfigurationSe
         return Math.Abs(mode.RefreshRateHz - current.RefreshRateHz) <= 0.25;
     }
 
-    public Task<DisplayOperationResult> ValidateLayoutAsync(DisplayLayoutSnapshot snapshot, CancellationToken cancellationToken = default)
-    {
-        var normalizedSnapshot = DisplayLayoutTopologyNormalizer.NormalizePrimaryOrigin(snapshot);
-        return Task.FromResult(ApplyLayout(normalizedSnapshot, validateOnly: true, cancellationToken));
-    }
-
     public async Task<DisplayOperationResult> ApplyLayoutAsync(DisplayLayoutSnapshot snapshot, CancellationToken cancellationToken = default)
     {
         var normalizedSnapshot = DisplayLayoutTopologyNormalizer.NormalizePrimaryOrigin(snapshot);
         var validation = ApplyLayout(normalizedSnapshot, validateOnly: true, cancellationToken);
         if (!validation.Success)
         {
-            return validation;
+            return new DisplayOperationResult
+            {
+                ValidationFailed = true,
+                Message = validation.Message,
+                Warnings = validation.Warnings
+            };
         }
 
         var result = ApplyLayout(normalizedSnapshot, validateOnly: false, cancellationToken);

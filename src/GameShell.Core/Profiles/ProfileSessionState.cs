@@ -19,6 +19,7 @@ public sealed record ProfileSessionSnapshot
     public ProfileSessionState State { get; init; } = ProfileSessionState.Idle;
     public long SessionGeneration { get; init; }
     public string? ProfileName { get; init; }
+    public DateTimeOffset? ActivatedAt { get; init; }
     public string? ActivationFingerprint { get; init; }
     public string? LastError { get; init; }
     public int? ActiveGamePid { get; init; }

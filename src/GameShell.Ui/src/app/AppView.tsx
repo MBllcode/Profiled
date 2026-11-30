@@ -1,4 +1,5 @@
-import { DashboardPage, type DashboardPageProps } from '../features/dashboard/DashboardPage';
+import { useRef } from 'react';
+import { DashboardPage, type DashboardPageProps, type DashboardScrollPosition } from '../features/dashboard/DashboardPage';
 import { ProfileSetupPage, type ProfileSetupPageProps } from '../features/setup/ProfileSetupPage';
 import { LoadingScreen } from '../shared/ui/LoadingScreen';
 import type { BootstrapRoute } from '../features/setup/setupRouting';
@@ -12,9 +13,10 @@ type AppViewProps = {
 };
 
 export function AppView({ isInitialLoading, isHydrated, bootstrapRoute, dashboard, setup }: AppViewProps) {
+  const dashboardScroll = useRef<DashboardScrollPosition | null>(null);
   if (isInitialLoading || !isHydrated || bootstrapRoute === 'Loading') {
     return <LoadingScreen />;
   }
 
-  return bootstrapRoute === 'Dashboard' ? <DashboardPage {...dashboard} /> : <ProfileSetupPage {...setup} />;
+  return bootstrapRoute === 'Dashboard' ? <DashboardPage {...dashboard} scrollMemory={dashboardScroll} /> : <ProfileSetupPage {...setup} />;
 }

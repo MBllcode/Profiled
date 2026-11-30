@@ -16,11 +16,11 @@ type GamingBehaviour = {
 
 type GamingBehaviourKey = keyof GamingBehaviour;
 
-const gamingBehaviourOptions: Array<{ key: GamingBehaviourKey; labelKey: string; description?: string; icon: UiIconName }> = [
+const gamingBehaviourOptions: Array<{ key: GamingBehaviourKey; labelKey: string; descriptionKey?: string; icon: UiIconName }> = [
   { key: 'hideDesktopIcons', labelKey: 'behaviour.hideDesktopIcons', icon: 'desktopOff' },
   { key: 'hideTaskbar', labelKey: 'behaviour.hideTaskbar', icon: 'taskbar' },
-  { key: 'closeVisibleWindows', labelKey: 'behaviour.closeVisibleWindows', icon: 'windowClose' },
-  { key: 'minimizeRemainingWindows', labelKey: 'behaviour.minimizeRemainingWindows', icon: 'windowMinimize' },
+  { key: 'closeVisibleWindows', labelKey: 'behaviour.closeVisibleWindows', descriptionKey: 'behaviour.closeVisibleWindowsDescription', icon: 'windowClose' },
+  { key: 'minimizeRemainingWindows', labelKey: 'behaviour.minimizeRemainingWindows', descriptionKey: 'behaviour.minimizeRemainingWindowsDescription', icon: 'windowMinimize' },
   { key: 'moveCursorToCorner', labelKey: 'behaviour.moveCursorToCorner', icon: 'cursor' },
   { key: 'hideCursor', labelKey: 'behaviour.hideCursor', icon: 'cursorOff' }
 ];
@@ -56,8 +56,6 @@ export function ProfileBehaviourStep({
             <SettingRow
               key={option.key}
               title={t(option.labelKey)}
-              description={option.description}
-              showInfo
               icon={option.icon}
               checked={gamingBehaviour[option.key]}
               onChange={(value) => onChangeBehaviourFlag(option.key, value)}
@@ -68,8 +66,6 @@ export function ProfileBehaviourStep({
             <SettingRow
               key={option.key}
               title={t(option.labelKey)}
-              description={option.description}
-              showInfo
               icon={option.icon}
               checked={gamingBehaviour[option.key]}
               onChange={(value) => onChangeBehaviourFlag(option.key, value)}
@@ -82,8 +78,7 @@ export function ProfileBehaviourStep({
             <SettingRow
               key={option.key}
               title={t(option.labelKey)}
-              description={option.description}
-              showInfo
+              description={option.descriptionKey ? t(option.descriptionKey) : undefined}
               icon={option.icon}
               checked={gamingBehaviour[option.key]}
               onChange={(value) => onChangeBehaviourFlag(option.key, value)}
