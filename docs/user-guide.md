@@ -14,7 +14,7 @@ To update Profiled, exit it from the tray and replace the EXE in its permanent f
 2. In **Display layout**, review what Profiled will restore when you select **End profile**. **Change layout** opens the editor to adjust positions, primary display, resolution and refresh settings.
 3. In **Summary**, confirm the language and layout. Open **Shortcuts** to set an optional end-profile shortcut, or **General settings** to manage startup and Windows integration. **Save changes** and **Back** return to the summary. If you go back with unsaved changes, you can discard them or continue editing. Use **Save and open dashboard** to finish with or without optional settings.
 
-![First-run summary with optional shortcuts and general settings](screenshots/onboarding.png)
+![First-run summary with optional shortcuts and general settings](screenshots/onboarding-window.png)
 
 Profiled creates the settings file before setup finishes. Launching again opens the wizard until you save the completed setup. After completion, **Add profile** is available on the dashboard and optional settings remain editable there.
 
@@ -45,7 +45,7 @@ Choose a suggested app, search by name, paste a full path, or open the Windows f
 - App assignments from existing profiles follow the display when Profiled reconciles two saved identities for the same screen. If a display is unavailable, the app stays saved and can be reassigned in **Profile applications**.
 - Profiles from older versions can still show their saved legacy launcher. Remove it there if you want to use only the per-display app list.
 
-![Profile applications assigned to two displays in an example configuration](screenshots/application.png)
+![Profile applications assigned to two displays in an example configuration](screenshots/application-window.png)
 
 ## Run and end a profile
 
@@ -64,13 +64,13 @@ Profiles remain active until you choose another profile or end the current one. 
 - **Startup behaviour:** start without a profile, restore the last state, or run a selected profile.
 - Start-menu and desktop shortcuts.
 
-![General settings: interface language, startup target, and Windows shortcuts](screenshots/general.png)
+![General settings: interface language, startup target, and Windows shortcuts](screenshots/general-window.png)
 
 Profiled runs as a normal Windows application with Explorer. The former Explorer replacement / Console Shell feature has been removed. Names such as `Console` or `PC` are ordinary user-created profile names, not built-in modes.
 
 Select the information icon next to **Profiled** in the title bar to open **About**. **Application license** and **Component licenses** open the included texts offline. Press **Close** or **Escape** to return.
 
-![About Profiled with the installed version and license links](screenshots/about.png)
+![About Profiled with the installed version and license links](screenshots/about-window.png)
 
 ## Display refresh rates
 
