@@ -55,7 +55,8 @@ internal static class ServiceRegistration
         services.AddSingleton<IModeOrchestrator, ModeOrchestrator>();
         services.AddSingleton<IGameSessionMonitor, WindowsGameSessionMonitor>();
         services.AddSingleton<ILauncherRecoveryStrategy, WindowsLauncherRecoveryStrategy>();
-        services.AddSingleton<IProfileSessionManager, ProfileSessionManager>();
+        services.AddSingleton<ProfileSessionManager>();
+        services.AddSingleton<IProfileSessionManager>(provider => provider.GetRequiredService<ProfileSessionManager>());
         services.AddSingleton<IModeCommandService, ModeCommandService>();
         services.AddSingleton<StartupReconciliationService>();
         services.AddSingleton<RemoteControlHost>();

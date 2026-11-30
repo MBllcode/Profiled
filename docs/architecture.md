@@ -63,6 +63,8 @@ The WebView bridge accepts privileged messages only from `https://app.profiled.l
 
 ## Native and remote boundaries
 
+Desktop also owns the [self-update flow](updates.md). The WebView requests checks, downloads and installation through typed commands. The host verifies release metadata and reserves the idle profile session before handing off to a temporary copy of the same executable. The helper performs replacement and waits for the Windows host and WebView to confirm startup before discarding the backup.
+
 Launcher process creation uses a shared Windows adapter. Optional Remote Control is disabled by default, accepts predefined commands, checks a bearer token, and defaults to private/local source addresses. It shares the normal mode-command pipeline rather than changing displays directly. See [Remote Control](remote-control.md).
 
 Builds and automated tests exercise logic and contracts. Real display-driver behaviour, DPI changes at sign-in, hotplug, game detection, and launcher focus still require Windows hardware testing.

@@ -11,6 +11,7 @@ import { getProfileItems } from './ProfileItems';
 import { ProfileDisplayPreview } from './ProfileDisplayPreview';
 import { DashboardProfileSettings } from './DashboardProfileSettings';
 import { LiveSessionStatus } from './LiveSessionStatus';
+import { UpdatePanel, useUpdate } from '../../app/Updates';
 
 const profilePreviewItemCount = 3;
 type ModeCommand = 'activateSelectedProfile' | 'activateProfile' | 'enterWorkMode';
@@ -59,6 +60,8 @@ export function DashboardPage({
 }: DashboardPageProps) {
   const { t } = useTranslation();
   const frameRef = useRef<HTMLElement>(null);
+  const updateDialog = useRef<HTMLDialogElement>(null);
+  const { status: update } = useUpdate();
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !scrollMemory) return;
@@ -118,9 +121,20 @@ export function DashboardPage({
               onClick={() => editSettings('work-shortcuts')} />
           </nav>
           <nav className="dashboard-nav-group dashboard-nav-settings" aria-label={t('app.globalSettings')}>
+            {update.version ? <DashboardNavRow icon="refresh" label={t('update.available')} detail={update.version}
+              onClick={() => updateDialog.current?.showModal()} /> : null}
             <DashboardNavRow icon="settings" label={t('globalSection.appBehaviour')} onClick={() => editSettings('app-behaviour')} />
           </nav>
         </aside>
+        <dialog ref={updateDialog} className="about-dialog" aria-labelledby="dashboard-update-title">
+          <header className="about-dialog-header">
+            <h2 id="dashboard-update-title">{t('update.title')}</h2>
+            <form method="dialog">
+              <button className="about-dialog-close" aria-label={t('licenses.close')}><UiIcon name="close" size={17} /></button>
+            </form>
+          </header>
+          <UpdatePanel />
+        </dialog>
 
         <div className="dashboard-content">
           <div className="dashboard-scroll">

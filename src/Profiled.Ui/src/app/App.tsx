@@ -21,6 +21,8 @@ import { createSettingsComparisonKey } from '../features/settings/settingsCompar
 import { resolveWorkingProfileName } from '../features/setup/setupRouting';
 import { formatTransientOperation } from './status';
 import { useTranslation } from 'react-i18next';
+import { useUpdate } from './Updates';
+import { sendBridgeCommand } from '../bridge/webViewBridge';
 
 const FOOTNOTE_ERROR_DURATION_MS = 6000;
 
@@ -148,6 +150,20 @@ export function App() {
   });
   const { activeStepIndexes, currentStep, resolvedFlowPosition, isLastStep } = flow;
   const isModeSwitching = status.isBusy || Boolean(status.transientOperation?.isActive);
+  const { setAllowInstall } = useUpdate();
+  const signaledReady = useRef(false);
+  useEffect(() => {
+    const hydrated = isHydrated && !isInitialLoading && bootstrapRoute !== 'Loading' && settings !== null;
+    setAllowInstall(hydrated && bootstrapRoute === 'Dashboard' && setupMode === 'None' &&
+      !hasUnsavedChanges && !isSaving && !isRemovingProfile && !isModeSwitching &&
+      status.state === 'WorkMode' && status.sessionState === 'Idle' && !status.activeProfileName);
+    if (hydrated && !signaledReady.current) {
+      signaledReady.current = true;
+      void sendBridgeCommand('updateUiReady').catch(() => {});
+    }
+    return () => setAllowInstall(false);
+  }, [isHydrated, isInitialLoading, bootstrapRoute, settings, setupMode, hasUnsavedChanges, isSaving,
+    isRemovingProfile, isModeSwitching, status.state, status.sessionState, status.activeProfileName, setAllowInstall]);
 
   useEffect(() => {
     if (!error && !status.lastError) return;

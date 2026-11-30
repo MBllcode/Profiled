@@ -4,6 +4,7 @@ import type { AppAboutInfo } from '../bridge/contracts';
 import { sendBridgeCommand, subscribeBridgeEvent } from '../bridge/webViewBridge';
 import { LicenseNotices } from '../features/settings/components/LicenseNotices';
 import { UiIcon } from '../shared/ui/UiPrimitives';
+import { UpdatePanel } from './Updates';
 
 export function AboutDialog() {
   const { t } = useTranslation();
@@ -72,6 +73,7 @@ export function AboutDialog() {
         {repositoryError ? <p className="error-line" role="alert">{t('about.repositoryError')}</p> : null}
       </div>
       {info.copyright ? <p className="about-dialog-copyright">{info.copyright}</p> : null}
+      <UpdatePanel manual />
     </dialog>
     {licenseDocument ? <LicenseNotices
       source={licenseDocument === 'app' ? './app-license.html' : './licenses.html'}

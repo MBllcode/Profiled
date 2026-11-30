@@ -86,6 +86,12 @@ Copy-Item -Path (Join-Path $uiPath 'dist\*') -Destination $stagedUiPath -Recurse
 
 $versionArguments = @()
 if ($Version) { $versionArguments = @("-p:Version=$Version") }
+if ($env:PROFILED_UPDATE_PUBLIC_KEY) {
+    if ($env:PROFILED_UPDATE_PUBLIC_KEY -cnotmatch '\A[A-Za-z0-9+/]+={0,2}\z') {
+        throw 'PROFILED_UPDATE_PUBLIC_KEY must be base64-encoded SubjectPublicKeyInfo.'
+    }
+    $versionArguments += "-p:ProfiledUpdatePublicKey=$env:PROFILED_UPDATE_PUBLIC_KEY"
+}
 
 Write-Host 'Publishing self-contained single-file Profiled.exe...'
 Remove-WorkspaceDirectory $publishTempPath

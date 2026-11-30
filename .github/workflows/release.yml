@@ -63,10 +63,16 @@ jobs:
         run: dotnet test tests/Profiled.Core.Tests/Profiled.Core.Tests.csproj --verbosity minimal
       - name: Build portable Windows package
         shell: pwsh
+        env:
+          PROFILED_UPDATE_PUBLIC_KEY: ${{ vars.PROFILED_UPDATE_PUBLIC_KEY }}
         run: ./scripts/package.ps1 -SkipNpmInstall -NoLaunch -Version $env:RELEASE_VERSION
-      - name: Create EXE and ZIP
+      - name: Create EXE, ZIP and signed update metadata
         shell: pwsh
-        run: ./scripts/create-release-assets.ps1 -Version $env:RELEASE_VERSION
+        env:
+          PROFILED_UPDATE_PUBLIC_KEY: ${{ vars.PROFILED_UPDATE_PUBLIC_KEY }}
+          PROFILED_UPDATE_SIGNING_KEY: ${{ secrets.PROFILED_UPDATE_SIGNING_KEY }}
+        run: |
+          ./scripts/create-release-assets.ps1 -Version $env:RELEASE_VERSION -SignUpdate:($env:RELEASE_TAG -notmatch '-')
       - name: Publish release after successful verification
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
@@ -93,13 +99,16 @@ jobs:
             const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
               owner, repo, release_id: release.id
             });
-            for (const name of ['Profiled.exe', 'Profiled-win-x64.zip']) {
+            const assetNames = ['Profiled.exe', 'Profiled-win-x64.zip'];
+            if (!prerelease) assetNames.push('Profiled-update.json', 'Profiled-update.sig');
+            for (const name of assetNames) {
               const existing = assets.find(asset => asset.name === name);
               if (existing) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: existing.id });
               const data = await fs.readFile(path.join('artifacts', 'releases', version, name));
               await github.rest.repos.uploadReleaseAsset({
                 owner, repo, release_id: release.id, name, data,
-                headers: { 'content-type': name.endsWith('.zip') ? 'application/zip' : 'application/octet-stream' }
+                headers: { 'content-type': name.endsWith('.zip') ? 'application/zip' :
+                  name.endsWith('.json') ? 'application/json' : 'application/octet-stream' }
               });
             }
             const published = (await github.rest.repos.updateRelease({

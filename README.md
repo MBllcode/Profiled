@@ -20,7 +20,7 @@ Keep profiles for your desk, TV, projector, or gaming setup. Profiles can share 
 
 ## Download and run
 
-See what changed in [Profiled 0.3.0](docs/releases/v0.3.0.md).
+See what changed in [Profiled 0.3.1](docs/releases/v0.3.1.md).
 
 1. From [GitHub Releases](https://github.com/MBllcode/Profiled/releases), download `Profiled.exe` or extract `Profiled-win-x64.zip`.
 2. Put the EXE in a permanent folder and open it. Keep this location when enabling **Start with Windows**.

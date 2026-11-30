@@ -9,6 +9,7 @@
 | [Downloads](https://github.com/MBllcode/Profiled/releases/latest) | Ready-to-run Windows EXE and ZIP |
 | [User guide](user-guide.md) | Save a work layout, create profiles, assign apps and files to monitors, and configure shortcuts |
 | [Architecture](architecture.md) | Project boundaries, transition pipeline, persistence and native integrations |
+| [In-app updates](updates.md) | Update signing, installation, rollback and release configuration |
 | [Development](development.md) | Prerequisites, build/test/package commands and manual verification |
 | [Remote Control](remote-control.md) | Optional local HTTP API, authentication and endpoints |
 | [Home Assistant](home-assistant.md) | REST commands, scripts and LAN verification |

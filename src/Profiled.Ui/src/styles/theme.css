@@ -1265,6 +1265,16 @@ select,
 
 .about-dialog::backdrop { background: var(--gs-dialog-scrim); }
 
+.update-panel { display: grid; gap: 8px; margin-block: 12px 0; }
+.update-panel button { justify-self: start; }
+.update-panel p { margin: 0; }
+.update-panel [aria-live] { display: grid; gap: 4px; }
+.update-panel [aria-live]:empty { display: none; }
+.update-notes summary { color: var(--gs-text-secondary); cursor: pointer; }
+.update-notes p { margin-top: 6px; max-height: 12rem; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.update-progress label { display: grid; gap: 4px; }
+.update-progress progress { width: 100%; accent-color: var(--gs-accent); }
+
 .about-dialog-header {
   display: flex;
   align-items: center;

@@ -44,6 +44,16 @@ public sealed class ProfileSessionManager : IProfileSessionManager, IDisposable
 
     public event EventHandler? StateChanged;
 
+    public bool TryReserveIdleSession()
+    {
+        if (!_operationLock.Wait(0)) return false;
+        if (GetSnapshot().State == ProfileSessionState.Idle) return true;
+        _operationLock.Release();
+        return false;
+    }
+
+    public void ReleaseIdleReservation() => _operationLock.Release();
+
     public ProfileSessionSnapshot GetSnapshot()
     {
         lock (_stateGate)

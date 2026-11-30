@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](releases/v0.3.1.md)
+
+- Check for signed stable updates on startup, every six hours, or from **About**.
+- Show release notes and download progress from the dashboard when an update is available.
+- Install verified updates at the existing EXE path and restore the previous version if the new one fails to start.
+- Publish signed metadata alongside the portable Windows EXE and ZIP.
+
 ## [0.3.0](releases/v0.3.0.md)
 
 - Rename the product, GitHub repository, solution and projects to Profiled. Keep older saved data and Windows startup integration working during upgrades.

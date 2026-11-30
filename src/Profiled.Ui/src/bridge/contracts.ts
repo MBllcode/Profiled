@@ -4,6 +4,11 @@ export type BridgeCommand =
   | 'setAboutLabel'
   | 'closeAbout'
   | 'openAboutRepository'
+  | 'getUpdateStatus'
+  | 'checkForUpdate'
+  | 'downloadUpdate'
+  | 'installUpdate'
+  | 'updateUiReady'
   | 'getProfileItemIcons'
   | 'getProfilePickerIcons'
   | 'saveSettings'
@@ -22,6 +27,14 @@ export type BridgeCommand =
   | 'activateSelectedProfile'
   | 'activateProfile'
   | 'enterWorkMode';
+
+export type UpdateStatus = {
+  phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing';
+  version?: string;
+  notes?: string;
+  progress: number;
+  error?: string;
+};
 
 export type AppAboutInfo = {
   name: string;

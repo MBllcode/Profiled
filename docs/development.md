@@ -87,6 +87,8 @@ For first-run changes, test language → saved display layout → Summary, inclu
 
 ## Publishing a release
 
+Configure the [update signing key](updates.md#configure-stable-releases) before publishing a stable release. The release workflow signs the update manifest for the same portable EXE.
+
 End users download the EXE or ZIP from [GitHub Releases](https://github.com/MBllcode/Profiled/releases). Build scripts stay in `scripts/` for development and CI; generated binaries stay under ignored `artifacts/`.
 
 For a release, add notes at `docs/releases/vX.Y.Z.md`, commit the verified source and documentation, then push a version tag:

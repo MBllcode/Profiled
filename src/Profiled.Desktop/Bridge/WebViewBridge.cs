@@ -11,6 +11,7 @@ using System.Text.Json.Serialization;
 using System.Windows;
 using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
+using Profiled.Desktop.Updates;
 
 namespace Profiled.Desktop.Bridge;
 
@@ -18,6 +19,32 @@ public sealed class WebViewBridge
 {
     private CoreWebView2? _coreWebView;
     private readonly Lazy<AppAboutInfo> _aboutInfo = new(AppAboutInfo.Read);
+    private DesktopUpdater? _updater;
+    private readonly TaskCompletionSource _uiReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _settingsWrites;
+    private bool _validatingUpdate;
+
+    internal Task UiReady => _uiReady.Task;
+
+    internal void CompleteUpdateStartup() => _validatingUpdate = false;
+
+    internal void AttachUpdater(DesktopUpdater updater, bool validatingUpdate)
+    {
+        _updater = updater;
+        _validatingUpdate = validatingUpdate;
+        updater.Changed += (_, _) =>
+        {
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+            {
+                if (_coreWebView is not { } webView || !WebViewOriginPolicy.IsTrusted(webView.Source)) return;
+                try
+                {
+                    webView.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "updateChanged", status = updater.Status }, JsonOptions));
+                }
+                catch (Exception ex) { _logger.LogDebug(ex, "Could not notify WebView of update status."); }
+            });
+        };
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -354,9 +381,22 @@ public sealed class WebViewBridge
                 return Task.FromResult<object>(true);
             },
             ["openAboutRepository"] = _ => Task.FromResult<object>(_aboutInfo.Value.OpenRepository()),
+            ["getUpdateStatus"] = _ => Task.FromResult<object>(_updater?.Status ?? new UpdateStatus("idle")),
+            ["checkForUpdate"] = async _ => _updater is null ? new UpdateStatus("idle") : await _updater.CheckAsync(manual: true),
+            ["downloadUpdate"] = async _ => _updater is null ? new UpdateStatus("idle") : await _updater.DownloadAsync(),
+            ["installUpdate"] = async _ => _updater is null ? new UpdateStatus("idle") :
+                _settingsWrites > 0 ? _updater.Status with { Error = "blocked" } : await _updater.InstallAsync(),
+            ["updateUiReady"] = _ => Task.FromResult<object>(_uiReady.TrySetResult()),
             ["getProfileItemIcons"] = async payload => await GetProfileItemIconsAsync(payload),
             ["getProfilePickerIcons"] = async payload => await GetProfilePickerIconsAsync(payload),
-            ["saveSettings"] = async payload => await SaveSettingsAsync(payload),
+            ["saveSettings"] = async payload =>
+            {
+                if (_validatingUpdate || _updater?.Status.Phase == "installing")
+                    throw new InvalidOperationException("Profiled is installing an update.");
+                ++_settingsWrites;
+                try { return await SaveSettingsAsync(payload); }
+                finally { --_settingsWrites; }
+            },
             ["getDisplays"] = async _ => await _displayCommandHandler.GetDisplaysAsync(),
             ["getDisplayModes"] = async payload => await _displayCommandHandler.GetDisplayModesAsync(payload),
             ["captureDisplayLayout"] = async _ => await _displayCommandHandler.CaptureDisplayLayoutAsync(),
