@@ -4,7 +4,7 @@
 **/node_modules/
 **/dist/
 /artifacts/
-/src/GameShell.Desktop/wwwroot/
+/src/Profiled.Desktop/wwwroot/
 *.tsbuildinfo
 
 # Local IDE and agent state
@@ -41,4 +41,5 @@ Desktop.ini
 /docs/code-tour.md
 
 # Generated offline notices (rebuilt from docs/licenses)
-/src/GameShell.Ui/public/licenses.html
+/src/Profiled.Ui/public/licenses.html
+/src/Profiled.Ui/public/app-license.html

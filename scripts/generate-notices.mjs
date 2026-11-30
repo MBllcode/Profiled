@@ -20,7 +20,7 @@ for (const component of components) {
   sections.push(`${component.name} — ${component.version}\n${component.license}\n${component.source}\n\n${texts.join('\n\n')}`);
 }
 const notices = sections.join('\n\n' + '='.repeat(72) + '\n\n') + '\n';
-const publicRoot = resolve(root, 'src/GameShell.Ui/public');
+const publicRoot = resolve(root, 'src/Profiled.Ui/public');
 const theme = readFileSync(resolve(publicRoot, '../src/styles/theme.css'), 'utf8');
 const documentFonts = readFileSync(resolve(publicRoot, '../src/styles/fonts.css'), 'utf8')
   .replace(/url\((@fontsource-variable\/geist\/files\/[^)]+\.woff2)\)/g, (_, file) => {

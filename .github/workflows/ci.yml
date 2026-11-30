@@ -32,18 +32,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: src/GameShell.Ui/package-lock.json
+          cache-dependency-path: src/Profiled.Ui/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
-        working-directory: src/GameShell.Ui
+        working-directory: src/Profiled.Ui
       - name: Audit frontend dependencies
         run: npm audit --audit-level=high
-        working-directory: src/GameShell.Ui
+        working-directory: src/Profiled.Ui
       - name: Test frontend
         run: npm test
-        working-directory: src/GameShell.Ui
+        working-directory: src/Profiled.Ui
       - name: Build frontend and desktop from source
         shell: pwsh
         run: ./scripts/build.ps1 -SkipNpmInstall
       - name: Test .NET
-        run: dotnet test tests/GameShell.Core.Tests/GameShell.Core.Tests.csproj --no-build --no-restore
+        run: dotnet test tests/Profiled.Core.Tests/Profiled.Core.Tests.csproj --no-build --no-restore

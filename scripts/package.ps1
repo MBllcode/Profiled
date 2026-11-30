@@ -10,15 +10,15 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
-$uiPath = Join-Path $root 'src\GameShell.Ui'
-$desktopProject = Join-Path $root 'src\GameShell.Desktop\GameShell.Desktop.csproj'
-$wwwrootPath = Join-Path $root 'src\GameShell.Desktop\wwwroot'
+$uiPath = Join-Path $root 'src\Profiled.Ui'
+$desktopProject = Join-Path $root 'src\Profiled.Desktop\Profiled.Desktop.csproj'
+$wwwrootPath = Join-Path $root 'src\Profiled.Desktop\wwwroot'
 $artifactRoot = Join-Path $root 'artifacts'
 $installerPath = Join-Path $artifactRoot 'installer'
 $publishTempPath = Join-Path $artifactRoot 'package-temp'
 $stagedUiPath = Join-Path $artifactRoot 'package-ui'
 $previousUiPath = Join-Path $artifactRoot 'package-ui-previous'
-$finalExePath = Join-Path $installerPath 'GameShell.exe'
+$finalExePath = Join-Path $installerPath 'Profiled.exe'
 
 foreach ($workspaceDirectory in @($wwwrootPath, $publishTempPath, $stagedUiPath, $previousUiPath, $installerPath)) {
     $checkedPath = [System.IO.Path]::GetFullPath($workspaceDirectory)
@@ -51,8 +51,8 @@ function Remove-WorkspaceDirectory {
     }
 }
 
-function Stop-RunningGameShell {
-    $processes = Get-Process -Name 'GameShell','GameShell.Desktop' -ErrorAction SilentlyContinue
+function Stop-RunningProfiled {
+    $processes = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(Profiled|GameShell)(?:$|[-.])' }
     foreach ($process in $processes) {
         try {
             Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
@@ -61,9 +61,6 @@ function Stop-RunningGameShell {
         }
     }
 }
-
-Write-Host 'Stopping GameShell before building...'
-Stop-RunningGameShell
 
 Write-Host 'Building React UI...'
 Push-Location $uiPath
@@ -90,7 +87,7 @@ Copy-Item -Path (Join-Path $uiPath 'dist\*') -Destination $stagedUiPath -Recurse
 $versionArguments = @()
 if ($Version) { $versionArguments = @("-p:Version=$Version") }
 
-Write-Host 'Publishing self-contained single-file GameShell.exe...'
+Write-Host 'Publishing self-contained single-file Profiled.exe...'
 Remove-WorkspaceDirectory $publishTempPath
 New-Item -ItemType Directory -Force -Path $installerPath | Out-Null
 New-Item -ItemType Directory -Force -Path $publishTempPath | Out-Null
@@ -101,28 +98,29 @@ Invoke-Native {
         -r $Runtime `
         --self-contained true `
         -o $publishTempPath `
-        "-p:GameShellWebRoot=$stagedUiPath" `
+        "-p:ProfiledWebRoot=$stagedUiPath" `
         /p:PublishSingleFile=true `
         /p:IncludeAllContentForSelfExtract=true `
         /p:IncludeNativeLibrariesForSelfExtract=true `
         /p:EnableCompressionInSingleFile=true `
         /p:DebugType=none `
         /p:DebugSymbols=false `
+        -m:1 -nr:false `
         @versionArguments
 }
 
-$publishedExe = Join-Path $publishTempPath 'GameShell.exe'
+$publishedExe = Join-Path $publishTempPath 'Profiled.exe'
 if (-not (Test-Path $publishedExe)) {
-    throw 'Publish did not produce GameShell.exe.'
+    throw 'Publish did not produce Profiled.exe.'
 }
 
 # Replace workspace assets only after publishing succeeded. Keep the previous
 # directory until the staged build is installed so a failed move can roll back.
-Stop-RunningGameShell
+if (-not $NoLaunch) { Stop-RunningProfiled }
 Remove-WorkspaceDirectory $previousUiPath
 if (Test-Path -LiteralPath $wwwrootPath) {
     $checkedUiPath = (Resolve-Path -LiteralPath $wwwrootPath).Path
-    if ($checkedUiPath -ne (Join-Path $root 'src\GameShell.Desktop\wwwroot')) {
+    if ($checkedUiPath -ne (Join-Path $root 'src\Profiled.Desktop\wwwroot')) {
         throw "Unexpected UI directory: $checkedUiPath"
     }
     Move-Item -LiteralPath $checkedUiPath -Destination $previousUiPath
@@ -140,7 +138,7 @@ Remove-WorkspaceDirectory $previousUiPath
 
 try {
     $packagedExePath = $finalExePath
-    $stagedExePath = Join-Path $installerPath 'GameShell.new.exe'
+    $stagedExePath = Join-Path $installerPath 'Profiled.new.exe'
     Copy-Item -LiteralPath $publishedExe -Destination $stagedExePath -Force
     if (Test-Path -LiteralPath $finalExePath) {
         [System.IO.File]::Replace($stagedExePath, $finalExePath, [System.Management.Automation.Language.NullString]::Value)
@@ -148,10 +146,10 @@ try {
     else {
         [System.IO.File]::Move($stagedExePath, $finalExePath)
     }
-    Write-Host "GameShell exe: $finalExePath"
+    Write-Host "Profiled exe: $finalExePath"
 }
 catch {
-    $fallbackExePath = Join-Path $installerPath ('GameShell-{0}.exe' -f (Get-Date).ToString('yyyyMMdd-HHmmssfff'))
+    $fallbackExePath = Join-Path $installerPath ('Profiled-{0}.exe' -f (Get-Date).ToString('yyyyMMdd-HHmmssfff'))
     Copy-Item -LiteralPath $publishedExe -Destination $fallbackExePath -Force
     $packagedExePath = $fallbackExePath
     Write-Warning "Could not replace ${finalExePath}: $($_.Exception.Message). Fallback artifact: $fallbackExePath"
@@ -159,6 +157,6 @@ catch {
 
 Remove-WorkspaceDirectory $publishTempPath
 if (-not $NoLaunch) {
-    Write-Host "Opening packaged GameShell: $packagedExePath"
+    Write-Host "Opening packaged Profiled: $packagedExePath"
     Start-Process -FilePath $packagedExePath
 }

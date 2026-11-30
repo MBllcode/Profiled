@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$executable = Join-Path $root 'artifacts\installer\GameShell.exe'
+$executable = Join-Path $root 'artifacts\installer\Profiled.exe'
 $releaseDirectory = Join-Path $root "artifacts\releases\$Version"
 if (-not (Test-Path -LiteralPath $executable)) {
     throw 'Build the portable EXE with scripts/package.ps1 before creating release assets.'
@@ -16,8 +16,8 @@ if ($actualVersion -ne $Version) {
     throw "Package version $actualVersion does not match release version $Version."
 }
 New-Item -ItemType Directory -Force -Path $releaseDirectory | Out-Null
-$releaseExe = Join-Path $releaseDirectory 'GameShell.exe'
-$archive = Join-Path $releaseDirectory 'GameShell-win-x64.zip'
+$releaseExe = Join-Path $releaseDirectory 'Profiled.exe'
+$archive = Join-Path $releaseDirectory 'Profiled-win-x64.zip'
 Copy-Item -LiteralPath $executable -Destination $releaseExe -Force
 $license = Join-Path $releaseDirectory 'LICENSE.txt'
 $notices = Join-Path $releaseDirectory 'THIRD_PARTY_NOTICES.txt'

@@ -48,10 +48,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: src/GameShell.Ui/package-lock.json
+          cache-dependency-path: src/Profiled.Ui/package-lock.json
       - name: Install and test frontend
         shell: pwsh
-        working-directory: src/GameShell.Ui
+        working-directory: src/Profiled.Ui
         run: |
           npm ci
           if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
@@ -60,7 +60,7 @@ jobs:
           npm test
           if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed.' }
       - name: Test backend
-        run: dotnet test tests/GameShell.Core.Tests/GameShell.Core.Tests.csproj --verbosity minimal
+        run: dotnet test tests/Profiled.Core.Tests/Profiled.Core.Tests.csproj --verbosity minimal
       - name: Build portable Windows package
         shell: pwsh
         run: ./scripts/package.ps1 -SkipNpmInstall -NoLaunch -Version $env:RELEASE_VERSION
@@ -86,14 +86,14 @@ jobs:
               try { body = await fs.readFile(`docs/releases/${tag}.md`, 'utf8'); }
               catch (error) { if (error.code !== 'ENOENT') throw error; }
               release = (await github.rest.repos.createRelease({
-                owner, repo, tag_name: tag, name: `GameShell ${tag}`,
+                owner, repo, tag_name: tag, name: `Profiled ${tag}`,
                 body, generate_release_notes: !body, draft: true, prerelease
               })).data;
             }
             const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
               owner, repo, release_id: release.id
             });
-            for (const name of ['GameShell.exe', 'GameShell-win-x64.zip']) {
+            for (const name of ['Profiled.exe', 'Profiled-win-x64.zip']) {
               const existing = assets.find(asset => asset.name === name);
               if (existing) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: existing.id });
               const data = await fs.readFile(path.join('artifacts', 'releases', version, name));
@@ -106,5 +106,5 @@ jobs:
               owner, repo, release_id: release.id, draft: false, prerelease,
               make_latest: prerelease ? 'false' : 'true'
             })).data;
-            await core.summary.addHeading(`GameShell ${tag}`)
+            await core.summary.addHeading(`Profiled ${tag}`)
               .addLink('Release and downloads', published.html_url).write();
