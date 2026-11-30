@@ -58,7 +58,7 @@ In **Profile applications**, select **Add application or file** under a monitor.
 
 Use **Show window** to open the application at its own window size and position, or **In background** to minimize it without activating it. Move an entry with **Move to another display** or drag its name to a different monitor. Each card shows the item name and launch mode. Leave the monitor lists empty for a display-only profile.
 
-[![Profile applications with a PDF on the main display and Audacity in the background on a second display](docs/screenshots/application.png)](docs/screenshots/application.png)
+[![Profile applications with a PDF on the main display and Microsoft Edge in the background on a second display](docs/screenshots/application.png)](docs/screenshots/application.png)
 
 ### 3. Decide what happens to the desktop
 

@@ -28,4 +28,4 @@ docs/               User/developer guides and screenshots
 .github/workflows/  Windows build and test automation
 ```
 
-Generated bundles, packages, dependency directories and local diagnostics stay outside version control. Screenshots in `screenshots/` are lossless PNG captures of the current React interface with demo data.
+Generated bundles, packages, dependency directories and local diagnostics stay outside version control. Screenshots in `screenshots/` are lossless PNG captures of the native Profiled window with example profiles and displays.
