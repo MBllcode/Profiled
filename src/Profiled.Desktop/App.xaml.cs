@@ -14,6 +14,7 @@ using Profiled.Desktop.Logging;
 using Profiled.Windows.Displays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Profiled.Desktop.Updates;
 
 namespace Profiled.Desktop;
 
@@ -46,11 +47,28 @@ public partial class App : System.Windows.Application
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _isExiting;
     private ILogger<App>? _logger;
+    private DesktopUpdater? _updater;
+    private UpdateInstaller.StartupTicket? _updateStartup;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        if (HasArgument(e.Args, "--update"))
+        {
+            try { await UpdateInstaller.RunWorkerAsync(e.Args); }
+            catch (Exception) { Shutdown(1); return; }
+            Shutdown();
+            return;
+        }
+
+        _updateStartup = UpdateInstaller.ReadStartup(e.Args);
+        if (_updateStartup is null && UpdateInstaller.InProgress)
+        {
+            Shutdown();
+            return;
+        }
 
         _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out var isFirstInstance);
         if (!isFirstInstance)
@@ -78,7 +96,7 @@ public partial class App : System.Windows.Application
         _displayCapabilityDiagnostic = _serviceProvider.GetRequiredService<IDisplayCapabilityDiagnostic>();
         _profileSettingsResolver = _serviceProvider.GetRequiredService<ProfileSettingsResolver>();
         var startupSettings = await _settingsService.LoadAsync();
-        var safeMode = HasArgument(e.Args, "--safe-mode");
+        var safeMode = HasArgument(e.Args, "--safe-mode") || _updateStartup is not null;
 
         var startupStopwatch = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -125,10 +143,23 @@ public partial class App : System.Windows.Application
             _logger.LogError(exception, "Startup display reconciliation failed.");
         }
 
+        var session = _serviceProvider.GetRequiredService<ProfileSessionManager>();
+        var validatingUpdate = _updateStartup is not null;
+        if (validatingUpdate && !session.TryReserveIdleSession())
+        {
+            Shutdown(1);
+            return;
+        }
+
         await _remoteControlHost.StartAsync(startupSettings);
         RegisterCommandEvents();
         _controllerShortcutService = _serviceProvider.GetRequiredService<SdlControllerShortcutService>();
         _webViewBridge = _serviceProvider.GetRequiredService<WebViewBridge>();
+        _updater = new DesktopUpdater(_modeCommandService, _logger,
+            () => !_isExiting && _updateStartup is null && session.TryReserveIdleSession(),
+            session.ReleaseIdleReservation, OnExitMenuClick);
+        _webViewBridge.AttachUpdater(_updater, validatingUpdate);
+        if (_updateStartup?.Recovered == true) _updater.ReportRecoveryFailure();
         _webViewBridge.AttachControllerShortcutService(_controllerShortcutService);
         _webViewBridge.ApplyWindowsIntegrationForCurrentSettings(startupSettings);
         _webViewBridge.HotkeyCaptureStateChanged += OnHotkeyCaptureStateChanged;
@@ -157,6 +188,17 @@ public partial class App : System.Windows.Application
             await ShowMainWindowAsync();
         }
 
+        if (_updateStartup is not null)
+        {
+            await _webViewBridge.UiReady;
+            _updateStartup.Confirm();
+            _updateStartup.Dispose();
+            _updateStartup = null;
+            session.ReleaseIdleReservation();
+            _webViewBridge.CompleteUpdateStartup();
+        }
+        _ = _updater.RunAsync(delayFirst: _updater.Status.Error == "rolledBack");
+
         if (!safeMode)
         {
             RunStartupCommand(e.Args);
@@ -165,6 +207,8 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updater?.Dispose();
+        _updateStartup?.Dispose();
         _logger?.LogInformation("Application exiting");
         base.OnExit(e);
     }

@@ -15,7 +15,7 @@
     <Product>Profiled</Product>
     <Title>Profiled</Title>
     <Description>A Windows desktop utility for managing display layouts, applications and workspace profiles.</Description>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <RepositoryUrl>https://github.com/MBllcode/Profiled</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -44,6 +44,8 @@
     <EmbeddedResource Include="Assets\profiled-tray.ico" LogicalName="Profiled.TrayIcon" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="Profiled.License" />
     <AssemblyMetadata Include="License" Value="$(PackageLicenseExpression)" />
+    <AssemblyMetadata Include="UpdatePublicKey" Value="$(ProfiledUpdatePublicKey)" Condition="'$(ProfiledUpdatePublicKey)' != ''" />
+    <AssemblyMetadata Include="PortableUpdateHost" Value="true" Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'true'" />
     <Content Include="$(ProfiledWebRoot)\**\*">
       <Link>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
