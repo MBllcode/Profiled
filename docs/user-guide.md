@@ -28,7 +28,7 @@ Under **What to restore**, choose whether ending a profile shows taskbars and de
 
 ## Create a profile
 
-1. On the dashboard, choose **Add profile** and give it a name, such as `Living room`.
+1. On the dashboard, choose **Add profile** and give it a name, such as `Living room`. Names keep the capitals and spaces you type.
 2. In **Profile displays**, use the current layout or click detected display tiles to add them. Drag the preview tiles to arrange them. Select a tile to edit its primary status, position, resolution, and refresh policy. You can save a display-only profile now or continue to add optional actions.
 3. In **Profile applications**, use **Add application or file** under the display where you want it to open. Leave the lists empty for a display-only profile.
 4. In **What the profile changes**, enable the desktop changes you want. New profiles start with desktop actions disabled.
@@ -47,11 +47,11 @@ Choose a suggested app, search by name, paste a full path, or open the Windows f
 - App assignments from existing profiles follow the display when Profiled reconciles two saved identities for the same screen. If a display is unavailable, the app stays saved and can be reassigned in **Profile applications**.
 - Profiles from older versions can still show their saved legacy launcher. Remove it there if you want to use only the per-display app list.
 
-![Profile applications assigned to two displays in an example configuration](screenshots/application-window.png)
+![Profile applications assigned to two displays in an example configuration: Notepad in the background and Microsoft Edge in a window](screenshots/application-window.png)
 
 ## Run and end a profile
 
-Select a profile on the dashboard to preview its display layout. Hover over or focus **Applications**, **Desktop changes** or **Shortcuts** for a compact configuration preview. Select the corresponding button to open its editor. Click **Run profile** to activate the workspace. You can also use its assigned shortcut or the tray menu. Profiled applies the display configuration and enabled desktop/launcher actions.
+Select a profile on the dashboard to see its settings. Use **Search profiles** above the list when you have many profiles. The tabs under the profile name preview its **Displays**, **Applications**, **Desktop changes** and **Shortcuts**; double-click a tab or use the pencil on the preview to open that editor. The pencil next to the name renames the profile (end it first if it is running). The bottom of the page shows when the profile was last edited. Click **Run profile** to activate the workspace. You can also use its assigned shortcut or the tray menu. Profiled applies the display configuration and enabled desktop/launcher actions.
 
 Choose **End profile** on the dashboard or in the tray, or use your assigned shortcut. Closing the main window normally leaves Profiled running in the tray, where saved keyboard and controller shortcuts still work. Choose **Close Profiled** in the tray to exit completely.
 
@@ -70,13 +70,19 @@ Profiles remain active until you choose another profile or end the current one. 
 
 Profiled runs as a normal Windows application with Explorer. The former Explorer replacement / Console Shell feature has been removed. Names such as `Console` or `PC` are ordinary user-created profile names, not built-in modes.
 
-Select the information icon next to **Profiled** in the title bar to open **About**. **Application license** and **Component licenses** open the included texts offline. Press **Close** or **Escape** to return.
+Select **Profiled** (the icon and name) in the title bar to open **About**. **Application license** and **Component licenses** open the included texts offline. Press **Close** or **Escape** to return.
 
 ![About Profiled with the installed version and license links](screenshots/about-window.png)
 
+## Status notices and the tray
+
+Messages such as *Saved*, *Profile ended*, progress while a profile starts, and errors appear in the middle of the title bar. Information notices disappear after a few seconds; errors stay until the next action.
+
+The tray icon menu shows the running profile with a copper mark. Use it to run another profile, end the current one, open the window, or choose **Close Profiled** to exit.
+
 ## Display refresh rates
 
-**Highest available** uses the modes Windows reports after activating the target display. **Fixed** requires the selected mode to be available. A TV advertising only 60 Hz cannot be forced to 144 Hz by a saved profile; check its input mode, cable, and Windows display settings.
+**Highest available** uses the modes Windows reports after activating the target display. The dashboard preview shows *Up to … Hz* once Profiled knows that rate. **Fixed** requires the selected mode to be available. A TV advertising only 60 Hz cannot be forced to 144 Hz by a saved profile; check its input mode, cable, and Windows display settings.
 
 When Windows reports the same supported HDMI display under different identities, Profiled can combine the entries and keep its model name. For inactive screens, it can use a known preferred or remembered resolution. If no valid resolution is known, turn on the screen and choose **Refresh displays** before adding it.
 

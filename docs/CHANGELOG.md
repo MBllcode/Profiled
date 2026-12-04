@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](releases/v0.4.0.md)
+
+- Redesign the dashboard: profile search, app icons in the list, a tabbed quick preview (Displays, Applications, Desktop changes, Shortcuts) that opens each editor, in-place renaming, and the last edit time of each profile.
+- Introduce the Retro Digital design: navy and petrol surfaces, a copper accent, chamfered physical controls, fine grain, and the Chakra Petch, IBM Plex Sans and IBM Plex Mono fonts.
+- Replace the application icon with one multi-size icon for the EXE, window, taskbar, tray and shortcuts, and refresh existing shortcut icons once. Add Retro category icons across the app.
+- Move status messages to the centre of a new full-width title bar. The brand opens About.
+- Restyle the tray menu and first-run setup to match.
+- Keep capitals and spaces in profile names.
+- Lay out editor categories in columns without gaps, scale content on large windows, and show a refresh rate in the preview only when it is known.
+- Pin the update public key in the project so every build verifies signed releases.
+
 ## [0.3.1](releases/v0.3.1.md)
 
 - Check for signed stable updates on startup, every six hours, or from **About**.
