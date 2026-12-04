@@ -37,6 +37,12 @@
     <ProjectReference Include="..\Profiled.Windows\Profiled.Windows.csproj" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- The public half of the release signing key (RSA 3072, SubjectPublicKeyInfo). Pinning it here lets every build,
+         local packages included, verify and install signed stable releases; a release build may still override it
+         with -p:ProfiledUpdatePublicKey. A public key is no secret; the private key stays in the release secret. -->
+    <ProfiledUpdatePublicKey Condition="'$(ProfiledUpdatePublicKey)' == ''">MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEApvLboYO53fbFToI2FMeqFKrV4S/A9XWnVPJEEaQAwMqHDGgR7eF6xAQJm/XP9ySf/Hd+APpL+Qlh9a8jAHEM0gwEaJsyHZ6f+bIDZErVxIppqRCRRBk+sKppMYCz/PrnWAi9KCDWQI1Eoo78udoeJZxQhInpLMNYY2Mzp/gjYkm67J6g+x9VR+a31K4iykyycmCJABr937A0vGSv4XVGr5yf8zlnKp4TA7ofcDVDSjPGZmjpnK9vyAtY3DEYWgpth2YTl8m4bEGUyR3eeZ3AEf9lHuIhXHMZ8i783zX7hXAK99WBDfVJnEYAj0vEKKBAiwIZaWEB2CUCCwqrMZq0jdrPEtry/mMlcDZz4Ty547xEeAkIoUBBumhkX/mCo/+8U9Ypn3NtlrNEpT8YV/l12TRSLl82QxNGGKL4ARSF97ITh5pkVG6iOSiAe8+06fFWgM/D0d3GNbKyXd6u5+Y7GiymoDbKSSpLLknRFwCeNzGgsl2benLKTKORVLtrtZNpAgMBAAE=</ProfiledUpdatePublicKey>
+  </PropertyGroup>
   <ItemGroup>
     <!-- One application icon (two displays and the P monogram) for the EXE, the window, the taskbar and the tray. -->
     <Resource Include="Assets\profiled.ico" />

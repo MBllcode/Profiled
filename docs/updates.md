@@ -2,7 +2,7 @@
 
 Profiled checks GitHub Releases for `MBllcode/Profiled` on startup and every six hours. Open **About** to check manually. A newer signed stable release appears in the dashboard sidebar. Read the release notes, download the update, and choose **Install and restart**. End any active profile and finish editing first. Profiled remains usable offline. An unavailable update feed does not block startup or profile commands.
 
-The first copy with self-updates must be downloaded from GitHub and opened manually. Builds without a pinned update key can still be used and updated by replacing the EXE manually. Supported installs use a writable folder on a local Windows drive that supports atomic file replacement. The updater runs with the current user's permissions.
+The first copy with self-updates must be downloaded from GitHub and opened manually. The production public key is pinned in `Profiled.Desktop.csproj` (`ProfiledUpdatePublicKey`), so local and CI builds trust the same signed releases; a build may override it with `-p:ProfiledUpdatePublicKey=...`. Builds without a key can still be used and updated by replacing the EXE manually. Supported installs use a writable folder on a local Windows drive that supports atomic file replacement. The updater runs with the current user's permissions.
 
 ## Configure stable releases
 
