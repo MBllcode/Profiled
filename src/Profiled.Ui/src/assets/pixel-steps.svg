@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" shape-rendering="crispEdges">
+  <!-- Stepped pixel mark. -->
+  <g fill="#56696F"><rect x="0" y="8" width="4" height="4"/><rect x="4" y="4" width="4" height="4"/><rect x="8" y="0" width="4" height="4"/></g>
+  <g fill="#2F424B"><rect x="4" y="8" width="4" height="4"/><rect x="8" y="4" width="4" height="4"/></g>
+</svg>

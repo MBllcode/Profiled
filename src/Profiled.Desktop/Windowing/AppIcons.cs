@@ -7,24 +7,32 @@ namespace Profiled.Desktop.Windowing;
 
 internal static class AppIcons
 {
-    internal static Icon LoadTaskbar(int width, int height) =>
-        LoadForShell("Profiled.DesktopIcon", new Size(width, height), 1.32f);
+    // The EXE, window, taskbar and tray all show the same embedded application icon.
+    private const string AppIconResource = "Profiled.AppIcon";
 
-    internal static Icon LoadTray(Size size) => LoadForShell("Profiled.TrayIcon", size, 1.20f);
+    internal static Icon LoadTaskbar(int width, int height) => LoadForShell(new Size(width, height));
 
-    private static Icon LoadForShell(string resource, Size size, float scale)
+    internal static Icon LoadTray(Size size) => LoadForShell(size);
+
+    /// <summary>A short fingerprint of the embedded application icon, so the shell is told only when the artwork changes.</summary>
+    internal static string GetIconStamp()
     {
-        using var source = Load(resource, size);
+        using var stream = typeof(AppIcons).Assembly.GetManifestResourceStream(AppIconResource);
+        if (stream is null) return string.Empty;
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream))[..16];
+    }
+
+    private static Icon LoadForShell(Size size)
+    {
+        using var source = Load(AppIconResource, size);
         using var artwork = source.ToBitmap();
         using var target = new Bitmap(size.Width, size.Height);
-        // Keep the OS slot fixed and use some of the supplied artwork's transparent padding.
-        var width = size.Width * scale;
-        var height = size.Height * scale;
+        // The artwork already fills its square, so it is only resampled to the exact slot size the shell asks for.
         using (var graphics = Graphics.FromImage(target))
         {
             graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
             graphics.PixelOffsetMode = PixelOffsetMode.Half;
-            graphics.DrawImage(artwork, new RectangleF((size.Width - width) / 2, (size.Height - height) / 2, width, height));
+            graphics.DrawImage(artwork, new Rectangle(0, 0, size.Width, size.Height));
         }
 
         var handle = target.GetHicon();

@@ -18,8 +18,6 @@ type Options = {
   globalWorkModeHotkey: string;
   isModeSwitching: boolean;
   isRemovingProfile: boolean;
-  message: string;
-  hasError: boolean;
   hasUnsavedChanges: boolean;
   isSetupComplete: boolean;
   saveCurrentSettings: (isFirstRunCompleted?: boolean, overrides?: SettingsPayloadOverrides) => Promise<unknown>;
@@ -95,16 +93,15 @@ export function useDashboardFeature(options: Options) {
       globalWorkModeHotkey: options.globalWorkModeHotkey,
       isModeSwitching: options.isModeSwitching,
       isRemovingProfile: options.isRemovingProfile,
-      message: options.message,
-      hasError: options.hasError,
       displayFailure: dashboardActions.displayFailure,
       runModeCommand: dashboardActions.runModeCommand,
       deleteSelectedProfile: dashboardActions.deleteSelectedProfile,
+      updateProfileDetails: dashboardActions.updateProfileDetails,
       selectProfile: (profileName: string) => {
         if (profileName !== options.selectedProfileName) dashboardActions.clearDisplayFailure();
         options.setSelectedProfileName(profileName);
       },
-      createProfile: setupActions.createProfile,
+      createProfile: () => setupActions.createProfile(),
       editSettings: (stepId: SettingsStepId, profileName?: string) => {
         dashboardActions.clearDisplayFailure();
         setupActions.editSettings(stepId, profileName);

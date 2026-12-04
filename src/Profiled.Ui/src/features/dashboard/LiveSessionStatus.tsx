@@ -1,17 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppStatus } from '../../bridge/contracts';
-import { UiIcon, type UiIconName } from '../../shared/ui/UiPrimitives';
+import { UiIcon } from '../../shared/ui/UiPrimitives';
 import { formatSessionElapsed, getIdleSessionDetail, getSessionElapsedSeconds, resolveLiveSessionState } from './liveSession';
-
-const sessionIcons = {
-  idle: 'power',
-  starting: 'startup',
-  active: 'check',
-  ending: 'refresh',
-  error: 'warning',
-  unknown: 'power'
-} satisfies Record<ReturnType<typeof resolveLiveSessionState>, UiIconName>;
 
 export function LiveSessionStatus({ status, canStartProfile, isModeSwitching, onEnd }: {
   status: AppStatus;
@@ -27,32 +18,29 @@ export function LiveSessionStatus({ status, canStartProfile, isModeSwitching, on
   const activatedAt = Date.parse(status.sessionActivatedAt ?? '');
   const showElapsed = state === 'active' && Number.isFinite(activatedAt);
   const detailKey = state === 'idle' ? getIdleSessionDetail(status, canStartProfile) : `dashboard.session.${state}Detail`;
-  const detail = !showElapsed && detailKey ? t(detailKey) : '';
+  const detail = state !== 'active' && detailKey ? t(detailKey) : '';
   const error = state === 'error' ? status.sessionError || status.lastError : null;
   const canEnd = state === 'active' || (state === 'error' && Boolean(status.currentMode) && status.currentMode !== 'Work');
 
   return (
-    <section className="dashboard-runtime" data-session-state={state} aria-label={t('dashboard.profileStatus')}>
-      <div className="dashboard-runtime-summary" role="status">
-        <h2 className="dashboard-sidebar-caption" title={label}>{label}</h2>
-        <UiIcon name={sessionIcons[state]} size={18} className="dashboard-runtime-icon" />
-        <p className="dashboard-runtime-line" title={name}>{name}</p>
-        {detail && <span className="dashboard-runtime-announcement">{detail}</span>}
+    <section className="pd-session" data-session-state={state} aria-label={t('dashboard.profileStatus')}>
+      <div className="pd-session-summary" role="status">
+        <h2 className="pd-session-label" title={label}><span className="pd-session-dot" aria-hidden="true" />{label}</h2>
+        <p className="pd-session-name" title={name}>{name}</p>
+        {detail ? <p className="pd-session-detail" title={error || detail}>{detail}</p> : null}
+        {showElapsed ? <SessionElapsed key={activatedAt} activatedAt={activatedAt} label={t('dashboard.session.elapsed')} /> : null}
       </div>
-      {(showElapsed || detail || canEnd) && (
-        <div className="dashboard-runtime-controls">
-          {showElapsed ? <SessionElapsed key={activatedAt} activatedAt={activatedAt} label={t('dashboard.session.elapsed')} />
-            : detail && <p className="dashboard-runtime-detail" aria-hidden="true" title={error || detail}>{detail}</p>}
-          {canEnd && <button type="button" className="dashboard-end-profile secondary-button" disabled={isModeSwitching} onClick={onEnd}
-            aria-label={t('dashboard.switchToWorkMode')} title={t('dashboard.switchToWorkMode')}>
-            <UiIcon name="undo" size={14} />{t('dashboard.session.endAction')}
-          </button>}
-        </div>
-      )}
+      <div className="pd-session-control">
+        <button type="button" className="pd-session-power" disabled={!canEnd || isModeSwitching} onClick={onEnd}
+          aria-label={t('dashboard.switchToWorkMode')} title={canEnd ? t('dashboard.switchToWorkMode') : undefined}>
+          <UiIcon name="power" size={20} />
+        </button>
+      </div>
     </section>
   );
 }
 
+// Elapsed time of the running profile, updated every second.
 function SessionElapsed({ activatedAt, label }: { activatedAt: number; label: string }) {
   const [seconds, setSeconds] = useState(() => getSessionElapsedSeconds(activatedAt, Date.now()));
 
@@ -63,8 +51,8 @@ function SessionElapsed({ activatedAt, label }: { activatedAt: number; label: st
   }, [activatedAt]);
 
   return (
-    <p className="dashboard-runtime-elapsed">
-      <span>{label}</span>
+    <p className="pd-session-elapsed">
+      <span className="pd-visually-hidden">{label} </span>
       <time dateTime={`PT${seconds}S`}>{formatSessionElapsed(seconds)}</time>
     </p>
   );

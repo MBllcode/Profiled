@@ -1,4 +1,5 @@
 import type { Profile } from '../../profiles/profileModel';
+import { normalizeGamingProfileName } from '../../profiles/utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
@@ -99,11 +100,36 @@ export function useDashboardActions(options: Options) {
     finally { setIsRemovingProfile(false); }
   }
 
+  // Returns an error message for the dialog, or null after a successful save.
+  async function updateProfileDetails(originalName: string, newName: string): Promise<string | null> {
+    const name = normalizeGamingProfileName(newName);
+    if (!name) return t('profile.nameRequired');
+    const original = profiles.find((profile) => profile.name.toLowerCase() === originalName.toLowerCase());
+    if (!original) return t('dashboard.runModeError');
+    if (profiles.some((profile) => profile !== original && profile.name.toLowerCase() === name.toLowerCase())) return t('dashboard.editDialog.duplicateName');
+    if (original.name === name) return null;
+    const nextProfiles = profiles.map((profile) => profile === original ? { ...profile, name } : profile);
+    const wasActive = activeProfileName?.toLowerCase() === original.name.toLowerCase();
+    setError(null);
+    try {
+      await saveCurrentSettings(isSetupComplete, {
+        gamingProfiles: nextProfiles,
+        ...(wasActive ? { activeGamingProfileName: name } : {})
+      });
+      if (wasActive) setActiveProfileName(name);
+      setSelectedProfileName(name);
+      setTransientMessage(t('dashboard.editDialog.saved', { name }));
+      return null;
+    } catch (reason: unknown) {
+      return reason instanceof Error ? reason.message : t('setup.saveFailed');
+    }
+  }
+
   function clearDisplayFailure() {
     if (!displayFailure) return;
     setDisplayFailure(null);
     setError(null);
   }
 
-  return { runModeCommand, deleteSelectedProfile, displayFailure, clearDisplayFailure };
+  return { runModeCommand, deleteSelectedProfile, updateProfileDetails, displayFailure, clearDisplayFailure };
 }

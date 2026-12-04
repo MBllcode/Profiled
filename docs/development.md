@@ -20,7 +20,7 @@ The script restores the .NET solution, installs frontend dependencies with `npm 
 .\src\Profiled.Desktop\bin\Debug\net10.0-windows\Profiled.exe
 ```
 
-`wwwroot`, `dist`, `bin`, `obj`, and TypeScript build metadata are generated and ignored. Source assets belong in `Profiled.Ui/public` or the desktop `Assets` directory. Keep `package-lock.json` committed.
+`wwwroot`, `dist`, `bin`, `obj`, and TypeScript build metadata are generated and ignored. Source assets belong in `Profiled.Ui/src/assets` (category icons, branding, illustrations, grain), `Profiled.Ui/public` or the desktop `Assets` directory (`profiled.ico`, `profiled-64.png`, `grain.png`). Keep `package-lock.json` committed.
 
 ## Tests
 
@@ -52,10 +52,11 @@ Before sharing a runtime change, check:
 2. Run Default setup → profile → Default setup for each intended monitor/TV setup. Confirm desktop restoration and launcher behaviour.
 3. Restart Windows with the configured startup target; test tray reopening, DPI/scaling, and saved window placement.
 4. Reconnect a display and confirm stable inventory, identity matching, and available refresh modes.
-5. Resize the main window through intermediate widths/heights; check the footer, last controls, detected displays, and scaled canvas dragging.
-6. Confirm rejected duplicate shortcuts remain local and do not change the persisted binding.
-7. Close the main window to the tray. Use a controller shortcut to activate a profile, then restore Default setup with a separate combination.
-8. Check that display reconciliation keeps saved app assignments. With **Close profile applications** enabled, verify that a session-started app receives a close request and a copy opened before the profile stays open.
+5. Resize the main window through intermediate widths/heights up to maximized; check the footer, last controls, detected displays, scaled canvas dragging, and that the content zooms up on large windows.
+6. Check that status messages appear in the title bar notice and that the tray menu, title bar and About open from the brand at 100%, 125% and 150% scaling.
+7. Confirm rejected duplicate shortcuts remain local and do not change the persisted binding.
+8. Close the main window to the tray. Use a controller shortcut to activate a profile, then restore Default setup with a separate combination.
+9. Check that display reconciliation keeps saved app assignments. With **Close profile applications** enabled, verify that a session-started app receives a close request and a copy opened before the profile stays open.
 
 For optional LAN control, follow [Remote Control](remote-control.md) and [Home Assistant](home-assistant.md). HTTP acceptance alone does not prove a completed profile transition.
 
@@ -79,7 +80,7 @@ The remaining `--console` / `--gaming` and `--profile` / `--pcgaming` command-li
 
 Start with [Architecture](architecture.md). Keep profile layout, application, behaviour and shortcuts in the canonical `Profile` record. Derive view maps instead of creating another synchronized state collection. Persist through the settings adapter to preserve older JSON configurations.
 
-CSS modules are imported by `src/Profiled.Ui/src/styles.css`; the import order preserves the cascade. Check dashboard, profile displays, behaviour, application, shortcuts, default-setup settings and general settings in EN/PL at both short and narrow sizes. Include long profile names, overflowed profile lists, and no-application profiles. Read-only browser fixtures verify rendering; real monitor switching and launcher focus require Windows testing.
+CSS modules are imported by `src/Profiled.Ui/src/styles.css`; the import order preserves the cascade. Check dashboard, profile displays, behaviour, application, shortcuts, default-setup settings and general settings in EN/PL at both short and narrow sizes. Include long profile names, names with spaces and mixed case, overflowed and searched profile lists, and no-application profiles. Follow the Retro Digital materials and typography described in [Architecture](architecture.md#source-organization). Read-only browser fixtures verify rendering; real monitor switching and launcher focus require Windows testing.
 
 After profile-editing changes, verify create, edit, rename and delete. Renaming must retain the existing ID, application and shortcuts and keep the profile count unchanged. A pending display-layout commit must not overwrite changes made in later wizard steps.
 

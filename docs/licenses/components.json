@@ -1,20 +1,29 @@
 [
   {
-    "name": "@fontsource-variable/geist",
+    "name": "@fontsource-variable/ibm-plex-sans",
     "version": "5.3.0",
     "license": "OFL-1.1",
-    "source": "https://www.npmjs.com/package/@fontsource-variable/geist",
+    "source": "https://www.npmjs.com/package/@fontsource-variable/ibm-plex-sans",
     "files": [
-      "fontsource-geist-LICENSE.txt"
+      "fontsource-ibm-plex-sans-LICENSE.txt"
     ]
   },
   {
-    "name": "Geist Sans (Windows title bar)",
-    "version": "1.9.2",
+    "name": "@fontsource/chakra-petch",
+    "version": "5.3.0",
     "license": "OFL-1.1",
-    "source": "https://www.npmjs.com/package/geist/v/1.9.2",
+    "source": "https://www.npmjs.com/package/@fontsource/chakra-petch",
     "files": [
-      "geist-native-LICENSE.txt"
+      "fontsource-chakra-petch-LICENSE.txt"
+    ]
+  },
+  {
+    "name": "@fontsource/ibm-plex-mono",
+    "version": "5.3.0",
+    "license": "OFL-1.1",
+    "source": "https://www.npmjs.com/package/@fontsource/ibm-plex-mono",
+    "files": [
+      "fontsource-ibm-plex-mono-LICENSE.txt"
     ]
   },
   {

@@ -90,7 +90,7 @@ export function LauncherStep({ stepNumber, launcher, removeLauncher, application
   const unassigned = applications.filter(app => !findApplicationDisplay(app.displayId, targets));
   return <div className="wizard-copy application-workspace">
     {pickTarget ? <ProfileFilePicker alreadyAssigned={applications.map(app => app.executablePath)} onPick={add} onClose={() => setPickTarget(null)} /> : null}
-    <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('launcher.title')} description={t('applications.intro')} />
+    <PageHeader category="applications" eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('launcher.title')} description={t('applications.intro')} />
     {launcher !== 'None' ? <div className="application-card"><p>{t('applications.legacy', { name: launcher })}</p><button type="button" className="secondary-button" disabled={disabled} onClick={removeLauncher}>{t('applications.remove')}</button></div> : null}
     <div className="setup-workspace-toolbar"><span>{t('applications.dragHint')}</span></div>
     <div className="setup-monitor-grid">

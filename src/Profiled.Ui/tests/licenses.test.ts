@@ -28,7 +28,7 @@ test('notices cover the production JavaScript and fonts at their locked versions
       shippedPackages.add(first.startsWith('@') ? `${first}/${second}` : first);
     }
   }
-  assert.ok(shippedPackages.has('react') && shippedPackages.has('@fontsource-variable/geist'));
+  assert.ok(shippedPackages.has('react') && shippedPackages.has('@fontsource-variable/ibm-plex-sans'));
   const npmNotices = components.filter(component => lock.packages[`node_modules/${component.name}`]);
   assert.deepEqual(npmNotices.map(component => component.name).sort(), [...shippedPackages].sort());
   for (const component of npmNotices) {

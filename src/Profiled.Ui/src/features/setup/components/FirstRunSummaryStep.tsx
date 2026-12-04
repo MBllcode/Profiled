@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { LANGUAGE_LABELS, type SupportedLanguage } from '../../../i18n/language';
-import { IconBadge, PageHeader, UiIcon } from '../../../shared/ui/UiPrimitives';
+import { PageHeader, UiIcon } from '../../../shared/ui/UiPrimitives';
+import { AppIcon } from '../../../shared/ui/AppIcon';
 import type { FirstRunOptionalStep } from '../setupFlow';
 
 const optionalSections = [
-  { step: 'work-shortcuts', icon: 'keyboard', title: 'setup.firstRunShortcuts', description: 'setup.firstRunShortcutsPurpose' },
+  { step: 'work-shortcuts', icon: 'shortcuts', title: 'setup.firstRunShortcuts', description: 'setup.firstRunShortcutsPurpose' },
   { step: 'app-behaviour', icon: 'settings', title: 'setup.appBehaviour', description: 'setup.firstRunGeneralPurpose' },
 ] as const;
 
@@ -17,7 +18,7 @@ export function FirstRunSummaryStep({ language, displayCount, disabled, onOpen }
   const { t } = useTranslation();
 
   return <div className="first-run-summary">
-    <PageHeader title={t('setup.firstRunReadyTitle')} description={t('setup.firstRunReadyDescription')} />
+    <PageHeader eyebrow={t('setup.firstRun')} category="profiled" iconSize={44} title={t('setup.firstRunReadyTitle')} description={t('setup.firstRunReadyDescription')} />
     <section className="first-run-summary-panel" aria-labelledby="first-run-basics-heading">
       <h3 id="first-run-basics-heading">{t('setup.firstRunBasics')}</h3>
       <dl className="first-run-summary-details">
@@ -36,7 +37,7 @@ export function FirstRunSummaryStep({ language, displayCount, disabled, onOpen }
           aria-describedby={`${step}-option-description`}
           onClick={() => onOpen(step)}
         >
-          <IconBadge name={icon} size={17} />
+          <AppIcon name={icon} size={28} className="first-run-option-icon" />
           <span className="first-run-option-label">
             <strong id={`${step}-option-title`}>{t(title)}</strong>
             <span id={`${step}-option-description`}>{t(description)}</span>

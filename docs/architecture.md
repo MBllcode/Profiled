@@ -48,22 +48,28 @@ Historical capability data is diagnostic. `AutoHighest` uses the active modes cu
 
 - `%LOCALAPPDATA%\Profiled\settings.json` stores configuration. Callers receive independent snapshots; the cache is published only after a successful atomic save. A backup supports recovery. The shared data-directory resolver keeps upgraded installations using their existing settings, state and backups.
 - `state.json` stores committed runtime targets and return/previous layouts. Writes are serialized and use temporary-file replacement plus backup fallback.
-- Backend-owned transient operation state drives the bottom status line. Transition IDs prevent an older completion from clearing newer work.
+- Backend-owned transient operation state drives the status notice in the title bar. Transition IDs prevent an older completion from clearing newer work.
+- Each profile configuration carries `lastEditedAt`. `ProfileEditStamps` sets it on save only for profiles whose validated content changed, so activating or round-tripping a profile keeps its timestamp. `state.json` also records the last profile run (`lastProfileRunId`, name and time); the status resolves the current name by ID, so a renamed profile still shows correctly.
+- Profile names keep the case and inner spaces the user typed. Validation trims them, folds runs of whitespace and makes duplicates unique; lookups compare names case-insensitively.
 - Session generations reject late game/process callbacks from an earlier session.
 
 ## Host and UI
 
 The manifest declares PerMonitorV2 before any WPF, tray, or WebView HWND is created. Saved window placement is checked against active monitor work areas after topology changes.
 
-The React dashboard keeps selection, display preview and configuration navigation together. The Applications, Desktop changes and Shortcuts tooltips use the browser’s top layer with pointer events disabled. First run routes through Language, Display layout and Summary. Summary opens the same shortcut and general-settings editors used from the dashboard and preserves the setup draft while they are open.
+The React dashboard keeps the profile list (with search), the selected profile and its quick preview together. The preview is a tab list (Displays, Applications, Desktop changes, Shortcuts): a tab shows a read-only summary, its edit key or a double-click opens the matching editor, and the name key opens a rename dialog. `dashboardModel.ts` derives the list summaries, preview rows and the “Last edited” label. First run routes through Language, Display layout and Summary. Summary opens the same shortcut and general-settings editors used from the dashboard and preserves the setup draft while they are open.
 
-Editor pages place their footer in a dedicated grid row and scroll or reflow within the available workspace. The native title bar raises the About dialog through the WebView bridge. Version and repository come from assembly metadata, and the offline license pages are generated from the checked-in license texts.
+Editor pages place their footer in a dedicated grid row and scroll or reflow within the available workspace; footers carry actions only. Status notices (progress, saved, errors) are resolved in `app/titleNotice.ts` and sent with the `setTitleNotice` bridge command to the native title bar, which shows them on a small plate in its centre and hides info notices after a few seconds; a hidden live region keeps them available to screen readers. The brand in the native title bar is the About key and raises the About dialog through the WebView bridge. Version and repository come from assembly metadata, and the offline license pages are generated from the checked-in license texts.
 
 The WebView bridge accepts privileged messages only from `https://app.profiled.local` on the default HTTPS port, blocks navigation to other origins, and suppresses popup windows. `about:blank` is allowed only for the missing-assets page and is not a trusted command origin.
 
 ## Native and remote boundaries
 
 Desktop also owns the [self-update flow](updates.md). The WebView requests checks, downloads and installation through typed commands. The host verifies release metadata and reserves the idle profile session before handing off to a temporary copy of the same executable. The helper performs replacement and waits for the Windows host and WebView to confirm startup before discarding the backup.
+
+The update trust anchor (the release public key) is pinned in `Profiled.Desktop.csproj` as `ProfiledUpdatePublicKey`, so local and CI builds verify the same signed releases.
+
+The tray menu is a WinForms `ContextMenuStrip` drawn by `SlateTrayRenderer`: a chamfered petrol plate (Windows 11 rounding disabled through DWM), the title-bar head from `TrayBrandItem`, one left edge for all text and the copper selection surface, scaled with the menu's DPI.
 
 Launcher process creation uses a shared Windows adapter. Optional Remote Control is disabled by default, accepts predefined commands, checks a bearer token, and defaults to private/local source addresses. It shares the normal mode-command pipeline rather than changing displays directly. See [Remote Control](remote-control.md).
 
@@ -101,4 +107,6 @@ The React entry point is `src/Profiled.Ui/src/main.tsx`, which mounts `app/App.t
 
 The monitor catalogue facade delegates identity matching, capability policy, projection, and reconciliation to small modules under `Displays/Catalog`. Its public operations remain the entry point for discovery and validation.
 
-Styles enter through `styles.css`, which imports named modules in a fixed cascade order. The shared theme defines the slate-blue palette and motion, and the packaged Geist fonts include Latin Extended for Polish. Edit the relevant component/theme/geometry module instead of appending another global override. TypeScript rejects unused locals and parameters during the standard build.
+Styles enter through `styles.css`, which imports named modules in a fixed cascade order. The shared theme defines the Retro Digital palette (navy and petrol surfaces with a rust accent), precise chamfered corners (a global `corner-shape: superellipse(.2)`, falling back to `bevel`), shared materials for raised parts, copper keys, panels and recessed wells (a rim gradient behind a transparent border, an inner edge, a matte face and a short drop; editor parts take theirs in `materials.css`), the physical button construction, and motion. The packaged IBM Plex Sans (interface), Chakra Petch (brand and headings) and IBM Plex Mono (technical values) fonts include Latin Extended for Polish. Edit the relevant component/theme/geometry module instead of appending another global override. TypeScript rejects unused locals and parameters during the standard build.
+
+Iconography has two layers. The application icon (two displays with the P monogram) is one multi-size `src/Profiled.Desktop/Assets/profiled.ico`: it is the EXE's `ApplicationIcon` (so shortcuts, which point at the EXE, show it), the WPF window icon, and the embedded `Profiled.AppIcon` resource that `AppIcons` resamples for the taskbar and tray; the title bar shows the same artwork from `profiled-64.png`. In the web UI, `shared/ui/AppIcon.tsx` is the single map from a category (displays, applications, desktop changes, restore, shortcuts, settings) or the application icon to the raster variants in `src/assets/icons/<category>` and `src/assets/branding`, chosen by `srcSet` for the pixel density. Those Retro icons mark categories in the sidebar, the preview tabs and heading, the editor steps and page headers, and first-run; they are shown as supplied, without tint or extra frame. Actions (add, edit, delete, run, search, navigation, window keys) keep the simple line icons of `UiIcon`, and the profile list shows only the real icons of each profile's applications.

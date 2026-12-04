@@ -1,5 +1,5 @@
 <div align="center">
-  <h1><img src="src/Profiled.Ui/public/assets/profiled-logo.png" width="56" height="56" alt=""><br>Profiled</h1>
+  <h1><img src="src/Profiled.Ui/src/assets/branding/profiled-128.png" width="64" height="64" alt=""><br>Profiled</h1>
   <p><strong>One desktop. Multiple setups.</strong></p>
   <p>A Windows desktop utility for managing display layouts, applications and workspace profiles.</p>
   <p>Switch displays, open apps and files on assigned monitors, and prepare your desktop with profiles you control.</p>
@@ -14,13 +14,15 @@
   <p><a href="#download-and-run">Get started</a> · <a href="#first-launch-setup">First launch</a> · <a href="#see-it-in-action">Screenshots</a> · <a href="docs/user-guide.md">User guide</a></p>
 </div>
 
-[![Current Profiled dashboard with user-defined profiles and profile settings](docs/screenshots/dashboard-window.png)](docs/screenshots/dashboard-window.png)
+[![Profiled dashboard with the profile list, the selected Studio profile and its display layout preview](docs/screenshots/dashboard-window.png)](docs/screenshots/dashboard-window.png)
 
 Keep profiles for your desk, TV, projector, or gaming setup. Profiles can share the same displays and open different applications. Choose **Run profile** to start a profile and **End profile** to restore your saved monitor layout.
 
+The dashboard lists your profiles with their displays and real app icons, with search for longer lists. The selected profile shows a quick preview in tabs (**Displays**, **Applications**, **Desktop changes**, **Shortcuts**), opens each editor from its tab, can be renamed in place, and shows when it was last edited. Status messages appear in the middle of the title bar, and the tray menu offers the same profiles.
+
 ## Download and run
 
-See what changed in [Profiled 0.3.1](docs/releases/v0.3.1.md).
+See what changed in [Profiled 0.4.0](docs/releases/v0.4.0.md). Profiled checks for signed updates on startup and from **About**, and installs them in place.
 
 1. From [GitHub Releases](https://github.com/MBllcode/Profiled/releases), download `Profiled.exe` or extract `Profiled-win-x64.zip`.
 2. Put the EXE in a permanent folder and open it. Keep this location when enabling **Start with Windows**.
@@ -58,7 +60,7 @@ In **Profile applications**, select **Add application or file** under a monitor.
 
 Use **Show window** to open the application at its own window size and position, or **In background** to minimize it without activating it. Move an entry with **Move to another display** or drag its name to a different monitor. Each card shows the item name and launch mode. Leave the monitor lists empty for a display-only profile.
 
-[![Profile applications with a PDF on the main display and Microsoft Edge in the background on a second display](docs/screenshots/application-window.png)](docs/screenshots/application-window.png)
+[![Profile applications with Notepad in the background on the side display and Microsoft Edge in a window on the main display](docs/screenshots/application-window.png)](docs/screenshots/application-window.png)
 
 ### 3. Decide what happens to the desktop
 
@@ -76,8 +78,8 @@ Assign a keyboard shortcut or controller combination to a specific profile and a
 
 | Project | Responsibility |
 | --- | --- |
-| `Profiled.Ui` | React + TypeScript editor, first-launch setup, EN/PL translations |
-| `Profiled.Desktop` | WPF + WebView2 host, tray, shortcuts, optional LAN API |
+| `Profiled.Ui` | React + TypeScript dashboard, editors, first-launch setup, EN/PL translations |
+| `Profiled.Desktop` | WPF + WebView2 host, title bar, tray, shortcuts, signed updates, optional LAN API |
 | `Profiled.Core` | Profiles, transitions, validation, settings and runtime state |
 | `Profiled.Windows` | Native displays, application processes, windows and cursor control |
 
@@ -85,10 +87,10 @@ See [Architecture](docs/architecture.md) for the profile activation pipeline and
 
 [User guide](docs/user-guide.md) · [Architecture](docs/architecture.md) · [Remote Control](docs/remote-control.md) · [Changelog](docs/CHANGELOG.md)
 
-Profiled is under active development. Display modes depend on Windows and connected hardware. The screenshots show example profiles with user-defined names.
+Profiled is under active development. Display modes depend on Windows and connected hardware. The screenshots show example profiles and display labels with user-defined names.
 
 ## License and security
 
 Profiled is licensed under [MIT](LICENSE). [Third-party notices](docs/licenses/README.md)
-are available from **About** in the title bar and are included in the ZIP. For vulnerability reports and Remote Control
+are available from **About** (select **Profiled** in the title bar) and are included in the ZIP. For vulnerability reports and Remote Control
 boundaries, see the [security policy](.github/SECURITY.md).

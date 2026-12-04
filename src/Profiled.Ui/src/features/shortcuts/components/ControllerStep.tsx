@@ -132,7 +132,7 @@ export function ControllerStep({
 
   return (
     <div className="wizard-copy profile-shortcuts-content">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={isWorkMode ? t('shortcut.workTitle') : t('shortcut.profileTitle')} description={isWorkMode ? t('shortcut.keyboardHelpWork') : t('shortcut.keyboardProfileHint', { name: selectedProfileLabel })} />
+      <PageHeader category="shortcuts" eyebrow={`${t('setup.step')} ${stepNumber}`} title={isWorkMode ? t('shortcut.workTitle') : t('shortcut.profileTitle')} description={isWorkMode ? t('shortcut.keyboardHelpWork') : t('shortcut.keyboardProfileHint', { name: selectedProfileLabel })} />
       {!isWorkMode ? <div className="profile-shortcuts-intro">
         <span className="profile-shortcuts-profile-label">{isWorkMode ? t('shortcut.workTitle').toUpperCase() : `${t('shortcut.profileTitle').toUpperCase()}: ${selectedProfileLabel.toUpperCase()}`}</span>
       </div> : null}

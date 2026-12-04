@@ -118,6 +118,21 @@ public sealed class GamingProfileConfiguration
     public List<ProfileApplication> Applications { get; set; } = [];
     public GamingProfileHotkeys Hotkeys { get; set; } = new();
     public ControllerShortcutSettings? ControllerShortcut { get; set; }
+
+    /// <summary>"Gaming" (GameShell) or "Work" (Profiled). Older profiles default to Gaming.</summary>
+    public string Kind { get; set; } = ProfileKinds.Gaming;
+
+    /// <summary>Set by the UI save path when the user changes this profile.</summary>
+    public DateTimeOffset? LastEditedAt { get; set; }
+}
+
+public static class ProfileKinds
+{
+    public const string Gaming = "Gaming";
+    public const string Work = "Work";
+
+    public static string Normalize(string? kind) =>
+        string.Equals(kind?.Trim(), Work, StringComparison.OrdinalIgnoreCase) ? Work : Gaming;
 }
 
 public sealed record ProfileApplication(string ExecutablePath, string DisplayId, bool RunMinimized);

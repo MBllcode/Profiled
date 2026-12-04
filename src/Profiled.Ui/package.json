@@ -1,7 +1,7 @@
 {
   "name": "profiled-ui",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.ts",
@@ -20,7 +20,9 @@
     "pretest": "node ../../scripts/generate-notices.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.0",
+    "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
     "i18next": "^26.3.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

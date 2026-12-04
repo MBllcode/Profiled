@@ -42,7 +42,7 @@ export function ProfileBehaviourStep({
 
   return (
     <div className="wizard-copy profile-behaviour-step">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('behaviour.profileTitle')} description={t('behaviour.profileDescription')} />
+      <PageHeader category="desktop-changes" eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('behaviour.profileTitle')} description={t('behaviour.profileDescription')} />
       <div className="field-grid">
         <div className="profile-target-line" aria-live="polite">
           <IconBadge name="profile" size={16} />

@@ -12,28 +12,32 @@ import { FirstRunSummaryStep } from './components/FirstRunSummaryStep';
 import { WelcomeStep } from './components/WelcomeStep';
 import { WorkBehaviourStep } from '../settings/components/WorkBehaviourStep';
 import { UiIcon, type UiIconName } from '../../shared/ui/UiPrimitives';
+import { AppIcon, type AppIconName } from '../../shared/ui/AppIcon';
 import { ViewportContent } from '../../shared/ui/ViewportContent';
 import { MotionDialog } from '../../shared/ui/MotionDialog';
 import { motionTiming, reducedMotionQuery } from '../../shared/ui/motion';
 import type { AppSettings, ControllerShortcutSettings, ControllerStatusInfo, DisplayDeviceInfo, DisplayLayoutSnapshot, GamingProfileDisplayTopology } from '../../bridge/contracts';
 import type { Profile } from '../profiles/profileModel';
+import landscape from '../../assets/sidebar-landscape.svg';
 import type { ProfileApplication, ProfileDisplayTarget } from '../../bridge/contracts';
 import type { LauncherType } from '../profiles/profileCommands';
 
 import { isFirstRunOptionalStep, type FirstRunOptionalStep, type SetupStep, type StepId } from './setupFlow';
 
-const sectionIcons: Record<StepId, UiIconName> = {
+// Editor sections carry their Retro category icon; steps without a category keep a simple line icon.
+const sectionIcons: Record<StepId, AppIconName | UiIconName> = {
   welcome: 'globe',
-  'gaming-display': 'display',
-  'work-display': 'display',
-  launcher: 'launcher',
-  'profile-behaviour': 'settings',
-  'work-behaviour': 'refresh',
-  'work-shortcuts': 'keyboard',
-  controller: 'keyboard',
+  'gaming-display': 'displays',
+  'work-display': 'displays',
+  launcher: 'applications',
+  'profile-behaviour': 'desktop-changes',
+  'work-behaviour': 'restore',
+  'work-shortcuts': 'shortcuts',
+  controller: 'shortcuts',
   'app-behaviour': 'settings',
   summary: 'check'
 };
+const categoryIcons: ReadonlySet<string> = new Set<AppIconName>(['displays', 'applications', 'desktop-changes', 'restore', 'shortcuts', 'settings']);
 
 type PendingNavigationAction = 'goBack' | 'goNext' | 'returnToDashboard';
 type OverwriteProfileAction = 'next' | 'save' | 'save-then-continue';
@@ -56,9 +60,6 @@ export type ProfileSetupPageProps = {
   canGoBack: boolean;
   isLastStep: boolean;
   canSelectSidebarStep: boolean;
-  footerMessage: string;
-  hasError: boolean;
-  statusLastError: string | null;
   pendingOverwriteProfileAction: OverwriteProfileAction | null;
   showOverwriteProfileDialog: boolean;
   showUnsavedDialog: boolean;
@@ -121,7 +122,7 @@ export type ProfileSetupPageProps = {
 };
 
 export function ProfileSetupPage({
-  activeSteps, resolvedFlowPosition, currentStep, isVeryFirstConfiguration, isNonFirstRunEditingSession, isEditingSection, isCreatingProfileFlow, isSaving, canGoBack, isLastStep, canSelectSidebarStep, footerMessage, hasError, statusLastError, pendingOverwriteProfileAction, showOverwriteProfileDialog, showUnsavedDialog, displays, profiles, applicationDisplays, updateProfileApplications, selectedProfileName, displayValidationState, displayDraftChange, setDisplayValidationState, isRefreshingDisplays, isDisplaySettling, displayListError, refreshDisplays, launcher, language, setLanguage, gamingBehaviour, onChangeGamingBehaviour, workBehaviour, setWorkBehaviour, hotkeys, profileHotkeyValidationError, profileControllerValidationError, onHotkeyValidationErrorChange, workModeControllerShortcut, profileControllerShortcut, controllerStatus, captureSuccessButtons, rejectedControllerButtons, onControllerValidationErrorChange, controllerNotice, startControllerCapture, cancelControllerCapture, removeWorkControllerShortcut, removeProfileControllerShortcut, removeWorkHotkey, removeProfileHotkey, changeWorkHotkey, changeProfileHotkey, finishOptions, setFinishOptions, firstRunOptions, workModeLayout, onCaptureWorkLayout, workModeSavedLayout, onWorkModeDraftChange, requestNavigation, saveAndReturnToDashboard, handleOverwriteConfirm, handleUnsavedSave, handleUnsavedDiscard, setShowOverwriteProfileDialog, setPendingOverwriteProfileAction, setPendingNavigationAction, setShowUnsavedDialog, handleSidebarStepSelect, updateProfileLauncher}: ProfileSetupPageProps) {
+  activeSteps, resolvedFlowPosition, currentStep, isVeryFirstConfiguration, isNonFirstRunEditingSession, isEditingSection, isCreatingProfileFlow, isSaving, canGoBack, isLastStep, canSelectSidebarStep, pendingOverwriteProfileAction, showOverwriteProfileDialog, showUnsavedDialog, displays, profiles, applicationDisplays, updateProfileApplications, selectedProfileName, displayValidationState, displayDraftChange, setDisplayValidationState, isRefreshingDisplays, isDisplaySettling, displayListError, refreshDisplays, launcher, language, setLanguage, gamingBehaviour, onChangeGamingBehaviour, workBehaviour, setWorkBehaviour, hotkeys, profileHotkeyValidationError, profileControllerValidationError, onHotkeyValidationErrorChange, workModeControllerShortcut, profileControllerShortcut, controllerStatus, captureSuccessButtons, rejectedControllerButtons, onControllerValidationErrorChange, controllerNotice, startControllerCapture, cancelControllerCapture, removeWorkControllerShortcut, removeProfileControllerShortcut, removeWorkHotkey, removeProfileHotkey, changeWorkHotkey, changeProfileHotkey, finishOptions, setFinishOptions, firstRunOptions, workModeLayout, onCaptureWorkLayout, workModeSavedLayout, onWorkModeDraftChange, requestNavigation, saveAndReturnToDashboard, handleOverwriteConfirm, handleUnsavedSave, handleUnsavedDiscard, setShowOverwriteProfileDialog, setPendingOverwriteProfileAction, setPendingNavigationAction, setShowUnsavedDialog, handleSidebarStepSelect, updateProfileLauncher}: ProfileSetupPageProps) {
   const { t } = useTranslation();
   const pageRef = useRef<HTMLElement>(null);
   const previousPosition = useRef(resolvedFlowPosition);
@@ -238,6 +239,7 @@ export function ProfileSetupPage({
             ><span className="first-run-step-marker" aria-hidden="true">{index < resolvedFlowPosition ? <UiIcon name="check" size={16} /> : index + 1}</span><span>{step.title}</span></li>)}
           </ol>
         </header>
+        {optionalEditor || isEditingLayout ? null : <div className="first-run-scene" aria-hidden="true"><img src={landscape} alt="" draggable={false} /></div>}
         <div className="first-run-content hide-step-eyebrows" key={currentStep.id} ref={firstRunContent}
           tabIndex={optionalEditor || isLastStep ? -1 : undefined} inert={showOptionalDialog}
           role={isLastStep ? 'region' : undefined}
@@ -251,7 +253,6 @@ export function ProfileSetupPage({
               } else if (isEditingLayout) setEditingReturnLayout(false);
               else requestNavigation('goBack');
             }}>{t(isEditingLayout ? 'setup.reviewLayout' : 'setup.back')}</button> : null}
-            <p className={`first-run-footer-message ${hasError || statusLastError ? 'error-line' : 'operation-line'}`} role={hasError || statusLastError ? 'alert' : 'status'} title={footerMessage}>{footerMessage}</p>
             <button className="primary-button first-run-next" type="button" disabled={isSaving || cannotContinue} onClick={() => {
               if (optionalEditor) {
                 returnFromOptionalEditor(false);
@@ -285,16 +286,18 @@ export function ProfileSetupPage({
         {sidebarSteps.map((step, index) => {
           const current = index === resolvedFlowPosition;
           const complete = isCreatingProfileFlow && index < resolvedFlowPosition;
+          const icon = sectionIcons[step.id];
+          const hasArt = !isCreatingProfileFlow && categoryIcons.has(icon);
           const marker = isCreatingProfileFlow
             ? (complete ? <UiIcon name="check" size={16} /> : index + 1)
-            : <UiIcon name={sectionIcons[step.id]} size={17} />;
+            : hasArt ? <AppIcon name={icon as AppIconName} size={26} /> : <UiIcon name={icon as UiIconName} size={17} />;
           return <li className="step-item" key={step.id}>
             <button type="button" className={`step-button${complete ? ' is-complete' : ''}`}
               disabled={!canSelectSidebarStep}
               aria-current={current ? 'step' : undefined}
               aria-label={complete ? t('setup.completedStep', { step: step.title }) : undefined}
               onClick={() => void handleSidebarStepSelect(step.id)}>
-              <span className="step-marker" aria-hidden="true">{marker}</span>
+              <span className={`step-marker${hasArt ? ' step-marker--art' : ''}`} aria-hidden="true">{marker}</span>
               <span className="step-label">{step.title}</span>
             </button>
           </li>;
@@ -306,19 +309,19 @@ export function ProfileSetupPage({
         {isNonFirstRunEditingSession ? (
           <>
             <div className="footer-actions-left"><button className="secondary-button" type="button" disabled={isSaving} onClick={() => requestNavigation('returnToDashboard')}><UiIcon name="dashboard" size={15} />{t('setup.goToDashboard')}</button></div>
-            <p className={hasError || statusLastError ? 'error-line' : 'operation-line'}>{footerMessage}</p>
+            <span className="setup-footer-gap" aria-hidden="true" />
             <div className="footer-actions-right"><button className="primary-button" type="button" disabled={isSaving || hasShortcutValidationError} onClick={saveAndReturnToDashboard}><UiIcon name="save" size={15} />{isSaving ? t('setup.saving') : t('setup.saveChanges')}</button></div>
           </>
         ) : isEditingSection ? (
           <>
             <div className="footer-actions-left"><button className="secondary-button" type="button" disabled={!canGoBack || isSaving} onClick={() => requestNavigation('goBack')}><UiIcon name="layout" size={15} />{t('setup.back')}</button><button className="secondary-button" type="button" disabled={isSaving} onClick={() => requestNavigation('returnToDashboard')}><UiIcon name="dashboard" size={15} />{t('setup.goToDashboard')}</button></div>
-            <p className={hasError || statusLastError ? 'error-line' : 'operation-line'}>{footerMessage}</p>
+            <span className="setup-footer-gap" aria-hidden="true" />
             <div className="footer-actions-right"><button className="secondary-button" type="button" disabled={isSaving || isLastStep} onClick={() => requestNavigation('goNext')}><UiIcon name="play" size={15} />{t('setup.next')}</button><button className="primary-button" type="button" disabled={isSaving || hasShortcutValidationError} onClick={saveAndReturnToDashboard}><UiIcon name="save" size={15} />{isSaving ? t('setup.saving') : t('setup.saveChanges')}</button></div>
           </>
         ) : (
           <>
             <div className="footer-actions-left"><button className="secondary-button" type="button" disabled={!canGoBack || isSaving} onClick={() => requestNavigation('goBack')}><UiIcon name="layout" size={15} />{t('setup.back')}</button>{isCreatingProfileFlow ? <button className="secondary-button" type="button" disabled={isSaving} onClick={() => requestNavigation('returnToDashboard')}><UiIcon name="dashboard" size={15} />{t('setup.goToDashboard')}</button> : null}</div>
-            <p className={hasError || statusLastError ? 'error-line' : 'operation-line'}>{footerMessage}</p>
+            <span className="setup-footer-gap" aria-hidden="true" />
             <div className="footer-actions-right">
               {isCreatingProfileFlow && !isLastStep ? <button className="secondary-button" type="button" disabled={isSaving || hasShortcutValidationError} onClick={saveAndReturnToDashboard}>{t('setup.saveProfile')}</button> : null}
               <button className="primary-button" type="button" disabled={isSaving || (isLastStep && hasShortcutValidationError)} onClick={() => requestNavigation('goNext')}>

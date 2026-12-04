@@ -131,11 +131,11 @@ export function DisplaysStep({
   }
 
   function updateProfileName(value: string) {
-    const normalized = normalizeGamingProfileName(value);
-    setProfileName(normalized);
+    // The field keeps the text as typed, so a space can be followed by the next word; it is tidied when saved.
+    setProfileName(value);
     if (displayMode === 'work') onWorkModeDraftChange?.(topology);
-    else onDraftChange(normalized, topology);
-    if (normalized && validationState.showNameError) onValidationStateChange({ ...validationState, showNameError: false });
+    else onDraftChange(value, topology);
+    if (normalizeGamingProfileName(value) && validationState.showNameError) onValidationStateChange({ ...validationState, showNameError: false });
   }
 
   function updateTarget(target: ProfileDisplayTarget, patch: Partial<ProfileDisplayTarget>) {
@@ -199,7 +199,7 @@ export function DisplaysStep({
 
   return (
     <div className="wizard-copy displays-step">
-      {!isFirstRun ? <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={displayMode === 'work' ? t('setup.workModeDisplays') : t('setup.displays')} description={displayMode === 'work' ? t('setup.defaultDisplayLayoutDescription') : t('setup.profileSetup')} /> : null}
+      {!isFirstRun ? <PageHeader category="displays" eyebrow={`${t('setup.step')} ${stepNumber}`} title={displayMode === 'work' ? t('setup.workModeDisplays') : t('setup.displays')} description={displayMode === 'work' ? t('setup.defaultDisplayLayoutDescription') : t('setup.profileSetup')} /> : null}
       <section className="settings-section display-topology-editor">
         {displayMode === 'gaming' ? <div className="display-profile-field">
           <label className="profile-name-label" htmlFor="profile-name-input">{t('profile.nameLabel')}</label>
@@ -213,9 +213,9 @@ export function DisplaysStep({
           <header className="display-workspace-header">
             <h3><UiIcon name="display" size={16} />{t('setup.displayWorkspace')}</h3>
             <div className="display-diagnostics-actions" role="group" aria-label={t('setup.layoutActions')}>
-              <button className="secondary-button compact display-use-current" type="button" onClick={() => void useCurrentLayout()}><UiIcon name="layout" size={16} />{t('profile.displayCurrentLayout')}</button>
-              <button className="secondary-button compact display-refresh-displays" type="button" disabled={isRefreshingDisplays} onClick={refreshDisplays}><UiIcon name="refresh" size={16} />{isRefreshingDisplays ? t('profile.displayRefreshListBusy') : t('profile.displayRefreshList')}</button>
-              <button className="secondary-button compact display-reset-button" type="button" onClick={resetCanvas} disabled={!canResetCanvas}><UiIcon name="undo" size={16} />{t('profile.resetDisplayCanvas')}</button>
+              <button className="secondary-button compact display-use-current" type="button" onClick={() => void useCurrentLayout()} title={t('profile.displayCurrentLayout')}><UiIcon name="layout" size={16} /><span className="display-action-label">{t('profile.displayCurrentLayout')}</span></button>
+              <button className="secondary-button compact display-refresh-displays" type="button" disabled={isRefreshingDisplays} onClick={refreshDisplays} title={t('profile.displayRefreshList')}><UiIcon name="refresh" size={16} /><span className="display-action-label">{isRefreshingDisplays ? t('profile.displayRefreshListBusy') : t('profile.displayRefreshList')}</span></button>
+              <button className="secondary-button compact display-reset-button" type="button" onClick={resetCanvas} disabled={!canResetCanvas} title={t('profile.resetDisplayCanvas')}><UiIcon name="undo" size={16} /><span className="display-action-label">{t('profile.resetDisplayCanvas')}</span></button>
             </div>
           </header>
           <DisplayTopologyCanvas topology={topology} selectedIdentityKey={selectedIdentityKey}
@@ -268,7 +268,10 @@ function DisplayTopologyCanvas({ topology, selectedIdentityKey, resolveDisplayNa
   const bounds = getBounds(topology.displays);
   const largestDisplayDimension = rects.reduce((largest, rect) => Math.max(largest, rect.width, rect.height), 0);
   const padding = Math.max(24, Math.min(72, Math.round(Math.min(viewport.width, viewport.height) * .16)));
-  const maxDisplaySize = topology.displays.length === 1 ? 360 : 440;
+  // The largest display may take a share of the canvas width (never less than the old fixed caps), so a large window
+  // shows larger screens instead of a small layout floating in empty space.
+  const singleDisplay = topology.displays.length === 1;
+  const maxDisplaySize = Math.max(singleDisplay ? 360 : 440, viewport.width * (singleDisplay ? .45 : .55));
   const transform = createCanvasTransform(bounds, viewport.width, viewport.height, padding, largestDisplayDimension, maxDisplaySize);
 
   useEffect(() => {

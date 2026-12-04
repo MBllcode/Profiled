@@ -1,4 +1,4 @@
-/* Keep this order: component rules, breakpoints, theme, then shared geometry. */
+/* Keep this order: component rules, breakpoints, theme, shared geometry, editor materials, then the dashboard. */
 @import "./styles/foundation.css";
 @import "./styles/dashboard.css";
 @import "./styles/editors.css";
@@ -7,3 +7,5 @@
 @import "./styles/theme.css";
 @import "./styles/icons.css";
 @import "./styles/layout.css";
+@import "./styles/materials.css";
+@import "./styles/profiled-dashboard.css";

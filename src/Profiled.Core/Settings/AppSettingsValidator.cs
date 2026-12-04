@@ -149,7 +149,7 @@ public static class AppSettingsValidator
         foreach (var candidate in display.GamingProfiles.Where(profile => profile.Layout is not null))
         {
             NormalizeRefreshPolicies(candidate.DisplayTopology);
-            var baseName = string.IsNullOrWhiteSpace(candidate.Name) ? "PROFIL" : candidate.Name.Trim().ToUpperInvariant();
+            var baseName = string.IsNullOrWhiteSpace(candidate.Name) ? "PROFIL" : NormalizeProfileName(candidate.Name);
             var uniqueName = baseName;
             var suffix = 2;
 
@@ -187,13 +187,17 @@ public static class AppSettingsValidator
         }
 
         var activeProfile = !string.IsNullOrWhiteSpace(display.ActiveGamingProfileName)
-            ? display.GamingProfiles.FirstOrDefault(profile => string.Equals(profile.Name, display.ActiveGamingProfileName, StringComparison.OrdinalIgnoreCase))
+            ? display.GamingProfiles.FirstOrDefault(profile => string.Equals(profile.Name, NormalizeProfileName(display.ActiveGamingProfileName), StringComparison.OrdinalIgnoreCase))
             : null;
 
         activeProfile ??= display.GamingProfiles[0];
         display.ActiveGamingProfileName = activeProfile.Name;
         display.GamingLayout = activeProfile.Layout;
     }
+
+    /// <summary>Keeps the letter case and inner spaces of a profile name; trims it and folds runs of whitespace.</summary>
+    private static string NormalizeProfileName(string? name) =>
+        string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static void NormalizeStartupProfileReference(AppSettings settings)
     {
@@ -326,7 +330,9 @@ public static class AppSettingsValidator
                     .DistinctBy(app => app.ExecutablePath, StringComparer.OrdinalIgnoreCase)
                     .ToList() ?? [],
                 Hotkeys = hotkeys,
-                ControllerShortcut = controllerShortcut
+                ControllerShortcut = controllerShortcut,
+                Kind = ProfileKinds.Normalize(existingConfiguration?.Kind),
+                LastEditedAt = existingConfiguration?.LastEditedAt
             });
         }
 
@@ -342,12 +348,12 @@ public static class AppSettingsValidator
 
     private static GamingProfileConfiguration? ResolveProfileConfiguration(IEnumerable<GamingProfileConfiguration> candidates, string profileName)
     {
-        return candidates.FirstOrDefault(candidate => string.Equals(candidate.ProfileName, profileName, StringComparison.OrdinalIgnoreCase));
+        return candidates.FirstOrDefault(candidate => string.Equals(NormalizeProfileName(candidate.ProfileName), profileName, StringComparison.OrdinalIgnoreCase));
     }
 
     private static GamingSettings? ResolveProfileBehaviour(IEnumerable<GamingProfileBehaviour> candidates, string profileName)
     {
-        var matched = candidates.FirstOrDefault(candidate => string.Equals(candidate.ProfileName, profileName, StringComparison.OrdinalIgnoreCase));
+        var matched = candidates.FirstOrDefault(candidate => string.Equals(NormalizeProfileName(candidate.ProfileName), profileName, StringComparison.OrdinalIgnoreCase));
         return matched?.Behaviour;
     }
 

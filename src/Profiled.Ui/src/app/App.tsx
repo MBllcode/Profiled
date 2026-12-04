@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useProfileEditingFeature } from '../features/profiles/hooks/useProfileEditingFeature';
 import { useDisplayProfileWorkflow } from '../features/profiles/hooks/useDisplayProfileWorkflow';
 import { useDashboardFeature } from '../features/dashboard/hooks/useDashboardFeature';
+import { profileSectionForStep, type ProfileSection } from '../features/dashboard/dashboardModel';
 import { useSettingsIntegrationFeature } from '../features/settings/hooks/useSettingsIntegrationFeature';
 import { useSetupWorkflowState } from '../features/setup/hooks/useSetupWorkflowState';
 import { setI18nLanguage } from '../i18n/i18n';
@@ -23,6 +24,7 @@ import { formatTransientOperation } from './status';
 import { useTranslation } from 'react-i18next';
 import { useUpdate } from './Updates';
 import { sendBridgeCommand } from '../bridge/webViewBridge';
+import { resolveTitleNotice } from './titleNotice';
 
 const FOOTNOTE_ERROR_DURATION_MS = 6000;
 
@@ -149,6 +151,18 @@ export function App() {
     controllerCapture
   });
   const { activeStepIndexes, currentStep, resolvedFlowPosition, isLastStep } = flow;
+  // The dashboard opens the profile section last open while editing a profile (or last chosen on the dashboard), so
+  // saving or returning shows what was just viewed or changed. A new profile always opens on its displays.
+  const [dashboardProfileSection, setDashboardProfileSection] = useState<ProfileSection>('displays');
+  useEffect(() => {
+    if (setupMode === 'CreateProfile' || setupMode === 'FirstRun') {
+      setDashboardProfileSection('displays');
+      return;
+    }
+    if (setupMode !== 'EditProfile') return;
+    const section = profileSectionForStep(currentStep.id);
+    if (section) setDashboardProfileSection(section);
+  }, [setupMode, currentStep.id]);
   const isModeSwitching = status.isBusy || Boolean(status.transientOperation?.isActive);
   const { setAllowInstall } = useUpdate();
   const signaledReady = useRef(false);
@@ -182,12 +196,11 @@ export function App() {
   useEffect(() => {
     if (!message || bootstrapRoute !== 'Dashboard' || setupMode !== 'None'
       || isSaving || isRemovingProfile || isModeSwitching || error || status.lastError) return;
-    const timer = window.setTimeout(() => setMessage(''), 2500);
+    const timer = window.setTimeout(() => setMessage(''), 4000);
     return () => window.clearTimeout(timer);
   }, [message, bootstrapRoute, setupMode, isSaving, isRemovingProfile, isModeSwitching, error, status.lastError, setMessage]);
 
   const transientMessage = formatTransientOperation(status.transientOperation, t);
-  const footerMessage = transientMessage || error || status.lastError || message;
   const canSelectSidebarStep = !isVeryFirstConfiguration && !isSaving;
   const handleWorkModeDraftChange = useCallback((topology: Parameters<typeof topologyToLegacy>[0]) => {
     setWorkModeLayout(topologyToLegacy(topology, displays));
@@ -275,8 +288,6 @@ export function App() {
     globalWorkModeHotkey: hotkeys.workMode,
     isModeSwitching,
     isRemovingProfile,
-    message: footerMessage,
-    hasError: Boolean(error || status.lastError),
     hasUnsavedChanges,
     setHasUnsavedChanges,
     isSetupComplete,
@@ -354,7 +365,6 @@ export function App() {
     navigation,
     saveAndReturnToDashboard,
     flow,
-    footerMessage,
     status,
     selectedProfileName: workingProfileName,
     workModeLayout,
@@ -363,11 +373,31 @@ export function App() {
     onWorkModeDraftChange: handleWorkModeDraftChange
   });
 
-  return <AppView
+  // Status notices live in the middle of the native title bar, not in the page footers. A display failure on the
+  // dashboard is already shown beside its "Edit displays" action, so it is not repeated there.
+  const dashboardFailureMessage = bootstrapRoute === 'Dashboard' && setupMode === 'None' ? dashboardPage.displayFailure?.message ?? null : null;
+  const titleNotice = resolveTitleNotice({
+    transient: transientMessage,
+    error: error || status.lastError,
+    message,
+    quietMessages: [t('setup.ready'), t('setup.sectionSelected'), t('dashboard.editSection')],
+    shownElsewhere: dashboardFailureMessage
+  });
+  const titleNoticeText = titleNotice?.text ?? '';
+  const titleNoticeTone = titleNotice?.tone ?? 'info';
+  useEffect(() => {
+    void sendBridgeCommand('setTitleNotice', { text: titleNoticeText, tone: titleNoticeTone }).catch(() => {});
+  }, [titleNoticeText, titleNoticeTone]);
+
+  return <>
+    {/* The title bar is outside the page, so screen readers hear the same notice from this live region. */}
+    <p className="pd-visually-hidden" role={titleNoticeTone === 'error' ? 'alert' : 'status'}>{titleNoticeText}</p>
+    <AppView
     isInitialLoading={isInitialLoading}
     isHydrated={isHydrated}
     bootstrapRoute={bootstrapRoute}
-    dashboard={dashboardPage}
+    dashboard={{ ...dashboardPage, profileSection: dashboardProfileSection, onProfileSectionChange: setDashboardProfileSection }}
     setup={setupPage}
-  />;
+  />
+  </>;
 }

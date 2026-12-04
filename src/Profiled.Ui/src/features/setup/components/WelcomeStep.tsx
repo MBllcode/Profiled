@@ -14,7 +14,7 @@ export function WelcomeStep({
 
   return (
     <div className="wizard-copy first-run-welcome">
-      <PageHeader title={t('setup.welcomeTitle')} description={t('setup.welcomeMessage')} />
+      <PageHeader eyebrow={t('setup.firstRun')} category="profiled" iconSize={44} title={t('setup.welcomeTitle')} description={t('setup.welcomeMessage')} />
 
       <div className="language-panel">
         <IconBadge name="globe" size={18} className="panel-leading-icon" />

@@ -53,7 +53,7 @@
 
 .display-topology-node strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; font-weight: var(--gs-weight-semibold); }
 
-.display-topology-node small { color: var(--text-secondary); font-size: 0.6rem; }
+.display-topology-node small { color: var(--text-secondary); font-family: var(--gs-font-mono); font-size: 0.6rem; }
 
 .display-topology-node em { color: var(--accent-soft); font-family: var(--font-technical); font-size: 0.54rem; font-style: normal; font-weight: 800; }
 
@@ -655,7 +655,7 @@ input.hotkey-input:focus {
   min-height: 20px;
   padding: 2px 8px;
   border: 1px solid var(--border-active);
-  border-radius: 999px;
+  border-radius: var(--gs-radius-chip);
   background: color-mix(in srgb, var(--gs-accent) 8%, transparent);
   color: var(--accent-soft);
   font-family: var(--font-technical);
@@ -813,7 +813,7 @@ input.hotkey-input:focus {
 .setup-unassigned > p { font-size: .8rem; }
 .application-workspace button:disabled { opacity: .45; cursor: not-allowed; }
 
-.profile-file-picker { width: min(640px, 90vw); max-height: 85vh; overflow: auto; color: var(--text-primary); background: var(--gs-card); border: 1px solid var(--border-strong); padding: var(--space-6); border-radius: var(--gs-radius-panel); box-shadow: var(--gs-shadow-dialog); }
+.profile-file-picker { width: min(640px, 90vw); max-height: 85vh; overflow: auto; color: var(--text-primary); background: var(--gs-dialog-fill); border: 1px solid transparent; padding: var(--space-6); border-radius: var(--gs-radius-panel); box-shadow: var(--gs-dialog-lift); }
 .profile-file-picker::backdrop { background: var(--gs-dialog-scrim); }
 .profile-file-picker header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .profile-file-picker h2 { margin: 0; font-size: 1.15rem; }
@@ -901,7 +901,7 @@ input.hotkey-input:focus {
 .application-workspace .setup-app-modes button:enabled:active { background: var(--gs-selection-pressed); }
 .application-workspace .setup-app-modes button:focus-visible { outline-offset: -2px; }
 .app-move-menu { position: relative; min-width: 0; max-width: 100%; }
-.app-move-options { position: absolute; top: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 30; min-width: min(176px, 100%); width: max-content; max-width: min(288px, 100%); padding: var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--gs-radius-inset); background: var(--gs-surface-elevated); box-shadow: var(--gs-shadow-dialog); }
+.app-move-options { position: absolute; top: calc(100% + var(--space-1)); inset-inline-start: 0; z-index: 30; min-width: min(176px, 100%); width: max-content; max-width: min(288px, 100%); padding: var(--space-1); border: 1px solid transparent; border-radius: var(--gs-radius-inset); background: var(--gs-dialog-fill); box-shadow: var(--gs-dialog-lift); }
 .app-move-options button { display: block; width: 100%; border: 0; border-radius: var(--gs-radius-tile); background: transparent; color: var(--text-primary); padding: var(--space-2) var(--space-3); text-align: start; font-size: .8rem; cursor: pointer; overflow-wrap: anywhere; }
 .app-move-options button:is(:hover, :focus-visible) { background: var(--gs-surface-hover); }
 .app-move-options button:focus-visible { outline-offset: -2px; }

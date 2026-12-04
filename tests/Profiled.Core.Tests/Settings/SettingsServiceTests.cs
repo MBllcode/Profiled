@@ -153,24 +153,24 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public void Validate_NormalizesGamingProfileNamesToUppercase()
+    public void Validate_KeepsProfileNameCaseAndInnerSpaces()
     {
         var settings = new AppSettings
         {
             Display = new DisplaySettings
             {
-                ActiveGamingProfileName = "salon",
+                ActiveGamingProfileName = "  Salon  gier ",
                 GamingProfiles =
                 [
                     new DisplayLayoutProfile
                     {
-                        Name = "salon",
+                        Name = "  Salon  gier ",
                         Layout = new DisplayLayoutSnapshot()
                     }
                 ],
                 GamingProfileConfigurations =
                 [
-                    new GamingProfileConfiguration { ProfileName = "salon" }
+                    new GamingProfileConfiguration { ProfileName = "  Salon  gier " }
                 ]
             }
         };
@@ -179,9 +179,9 @@ public sealed class SettingsServiceTests
 
         var profile = Assert.Single(validated.Display.GamingProfiles);
         var configuration = Assert.Single(validated.Display.GamingProfileConfigurations);
-        Assert.Equal("SALON", profile.Name);
-        Assert.Equal("SALON", configuration.ProfileName);
-        Assert.Equal("SALON", validated.Display.ActiveGamingProfileName);
+        Assert.Equal("Salon gier", profile.Name);
+        Assert.Equal("Salon gier", configuration.ProfileName);
+        Assert.Equal("Salon gier", validated.Display.ActiveGamingProfileName);
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class SettingsServiceTests
 
         var profile = Assert.Single(validated.Display.GamingProfiles);
         Assert.Equal("stable-profile-id", profile.Id);
-        Assert.Equal("OLD NAME", profile.Name);
+        Assert.Equal("old name", profile.Name);
     }
 
     [Fact]
