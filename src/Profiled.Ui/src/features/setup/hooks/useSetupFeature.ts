@@ -32,7 +32,6 @@ type Options = {
   navigation: Navigation;
   saveAndReturnToDashboard: () => Promise<void>;
   flow: { activeSteps: ProfileSetupPageProps['activeSteps']; resolvedFlowPosition: number; currentStep: ProfileSetupPageProps['currentStep']; isNonFirstRunEditingSession: boolean; isLastStep: boolean; canGoBack: boolean };
-  footerMessage: string;
   status: AppStatus;
   selectedProfileName: string;
   workModeLayout: DisplayLayoutSnapshot | null;
@@ -103,9 +102,6 @@ export function useSetupFeature(options: Options): ProfileSetupPageProps {
       canGoBack: flow.canGoBack,
       isLastStep: flow.isLastStep,
       canSelectSidebarStep: !setupState.isVeryFirstConfiguration && !setupState.isSaving,
-      footerMessage: options.footerMessage,
-      hasError: Boolean(setupState.error || options.status.lastError),
-      statusLastError: options.status.lastError,
       pendingOverwriteProfileAction: setupState.pendingOverwriteProfileAction,
       showOverwriteProfileDialog: setupState.showOverwriteProfileDialog,
       showUnsavedDialog: setupState.showUnsavedDialog

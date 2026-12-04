@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DisplayLayoutSnapshot } from '../../../bridge/contracts';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
-import { IconBadge, PageHeader } from '../../../shared/ui/UiPrimitives';
+import { PageHeader } from '../../../shared/ui/UiPrimitives';
 import { activeLayoutForSetup, formatDisplayResolution } from '../../displays/displayTopology';
 import { computeTopologyBounds, rectFromPosition } from '../../displays/geometry';
 
@@ -51,6 +51,9 @@ export function FirstRunLayoutStep({ layout, canRead, disabled, onCapture, detec
   return <div className={`first-run-layout ${editing ? 'first-run-layout--editing' : 'first-run-layout--review'}`}>
     <div className="first-run-heading">
       <PageHeader
+        eyebrow={editing ? undefined : t('setup.firstRun')}
+        category={editing ? undefined : 'displays'}
+        iconSize={44}
         title={t(editing ? 'setup.firstRunLayoutEditTitle' : 'setup.firstRunLayoutTitle')}
         description={t(editing ? 'setup.firstRunLayoutEditDescription' : 'setup.firstRunLayoutDescription')}
       />
@@ -59,7 +62,6 @@ export function FirstRunLayoutStep({ layout, canRead, disabled, onCapture, detec
       <section className="first-run-display-review" aria-labelledby="return-layout-summary">
         <header className="first-run-layout-summary">
           <div className="first-run-layout-status">
-            <IconBadge name={isValid ? 'check' : 'display'} size={18} className="panel-leading-icon" />
             <h3 id="return-layout-summary">{t(isValid ? detected ? 'setup.firstRunLayoutDetected' : 'setup.firstRunLayoutReady' : 'setup.firstRunLayoutReview')}</h3>
           </div>
           <button type="button" className="secondary-button" disabled={disabled || (!hasLayout && !readFailed)} onClick={onEdit}>{t('setup.changeLayout')}</button>
@@ -68,10 +70,11 @@ export function FirstRunLayoutStep({ layout, canRead, disabled, onCapture, detec
           <div className="first-run-monitor-stage">
             <div className="first-run-monitor-plan" role="list" aria-label={t('setup.firstRunLayoutScreens')} style={{ aspectRatio, maxWidth: `${100 * aspectRatio}cqh` }}>
               {screens.map(({ display, name, resolution, number, rect }) => <div role="listitem" key={number} className={`first-run-map-screen${display.isPrimary ? ' is-primary' : ''}`} style={{
-                left: `${100 * (rect.left - bounds.minX) / bounds.width}%`,
-                top: `${100 * (rect.top - bounds.minY) / bounds.height}%`,
-                width: `${100 * rect.width / bounds.width}%`,
-                height: `${100 * rect.height / bounds.height}%`
+                // Each screen sits 3px inside its cell, so displays that share an edge keep a narrow seam.
+                left: `calc(${100 * (rect.left - bounds.minX) / bounds.width}% + 3px)`,
+                top: `calc(${100 * (rect.top - bounds.minY) / bounds.height}% + 3px)`,
+                width: `calc(${100 * rect.width / bounds.width}% - 6px)`,
+                height: `calc(${100 * rect.height / bounds.height}% - 6px)`
               }}>
                 <span className="first-run-map-number">{number}</span>
                 <div className="first-run-map-label" style={{
