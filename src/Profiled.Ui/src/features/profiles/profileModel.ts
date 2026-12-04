@@ -1,5 +1,5 @@
 import { normalizeControllerShortcut } from '../shortcuts/controllers.ts';
-import type { AppSettings, ControllerShortcutSettings, DisplayLayoutProfile, ProfileApplication } from '../../bridge/contracts';
+import type { AppSettings, ControllerShortcutSettings, DisplayLayoutProfile, ProfileApplication, ProfileKind } from '../../bridge/contracts';
 import type { LauncherType } from './profileCommands';
 import { normalizeHotkeyForDisplay } from '../shortcuts/hotkeys.ts';
 import { toLauncherType } from './profileCommands.ts';
@@ -20,12 +20,19 @@ export type Profile = DisplayLayoutProfile & {
   behaviour: ProfileBehaviour;
   hotkeys: { enterProfile: string };
   controllerShortcut: ControllerShortcutSettings | null;
+  /** Gaming profiles open in GameShell, work profiles in Profiled. */
+  kind: ProfileKind;
+  lastEditedAt?: string | null;
 };
+
+export function normalizeProfileKind(kind: unknown): ProfileKind {
+  return typeof kind === 'string' && kind.trim().toLowerCase() === 'work' ? 'Work' : 'Gaming';
+}
 
 export function createProfile(layout: DisplayLayoutProfile, settings: Partial<Profile> = {}): Profile {
   return {
     application: 'None', behaviour: { ...DEFAULT_PROFILE_BEHAVIOUR },
-    hotkeys: { enterProfile: '' }, controllerShortcut: null,
+    hotkeys: { enterProfile: '' }, controllerShortcut: null, kind: 'Gaming',
     ...layout, ...settings
   };
 }
@@ -43,7 +50,9 @@ export function profilesFromSettings(settings: AppSettings): Profile[] {
       applications: configured?.applications ?? [],
       application: behaviour.startLauncher ? toLauncherType(configured?.launcher?.type ?? settings.launcher.type) : 'None',
       hotkeys: { enterProfile: normalizeHotkeyForDisplay(configured?.hotkeys?.enterProfile ?? settings.hotkeys?.gamingMode ?? '') },
-      controllerShortcut: normalizeControllerShortcut(configured?.controllerShortcut)
+      controllerShortcut: normalizeControllerShortcut(configured?.controllerShortcut),
+      kind: normalizeProfileKind(configured?.kind),
+      lastEditedAt: configured?.lastEditedAt ?? null
     });
   });
 }

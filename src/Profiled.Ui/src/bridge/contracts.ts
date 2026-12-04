@@ -3,6 +3,7 @@ export type BridgeCommand =
   | 'getSettings'
   | 'setAboutLabel'
   | 'closeAbout'
+  | 'setTitleNotice'
   | 'openAboutRepository'
   | 'getUpdateStatus'
   | 'checkForUpdate'
@@ -70,6 +71,9 @@ export interface AppStatus {
   hasGamingProfiles: boolean;
   activeProfileName: string | null;
   activeLauncher: string | null;
+  /** The most recent successful profile run from any source (UI, tray, shortcut or API). */
+  lastProfileRunName?: string | null;
+  lastProfileRunAt?: string | null;
   lastOperation: string | null;
   lastOperationDurationMs: number | null;
   lastError: string | null;
@@ -266,7 +270,13 @@ export interface GamingProfileConfiguration {
   launcher: AppSettings['launcher'];
   hotkeys: GamingProfileHotkeys;
   controllerShortcut: ControllerShortcutSettings | null;
+  kind?: ProfileKind;
+  /** Stamped by the host when a save changes this profile. */
+  lastEditedAt?: string | null;
 }
+
+/** Work profiles belong to Profiled; Gaming profiles belong to GameShell. */
+export type ProfileKind = 'Gaming' | 'Work';
 
 export interface ProfileDisplayIssue {
   displayName: string;

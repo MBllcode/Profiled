@@ -11,4 +11,7 @@ public sealed class RuntimeState
     public string LastResult { get; set; } = "Unknown";
     public string LastActiveMode { get; set; } = "Work";
     public string? LastActiveProfileId { get; set; }
+    public string? LastProfileRunId { get; set; }
+    public string? LastProfileRunName { get; set; }
+    public DateTimeOffset? LastProfileRunAt { get; set; }
 }

@@ -54,6 +54,8 @@ public sealed class ModeCommandService : IModeCommandService
             DisplayMode = status.DisplayMode,
             SelectedConsoleDisplay = status.SelectedConsoleDisplay,
             HasGamingProfiles = status.HasGamingProfiles,
+            LastProfileRunName = status.LastProfileRunName,
+            LastProfileRunAt = status.LastProfileRunAt,
             ActiveLauncher = string.Equals(status.CurrentMode, ProfiledMode.Work.ToString(), StringComparison.Ordinal) ? null : status.ActiveLauncher,
             LastOperation = status.LastOperation,
             LastOperationDurationMs = status.LastOperationDurationMs,

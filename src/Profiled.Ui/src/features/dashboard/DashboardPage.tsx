@@ -8,12 +8,16 @@ import type { SettingsStepId } from '../setup/setupFlow';
 import { ProfileItemIcon, useProfileItemIcons } from '../../shared/ui/ProfileItemIcon';
 import { MotionDialog } from '../../shared/ui/MotionDialog';
 import { getProfileItems } from './ProfileItems';
-import { ProfileDisplayPreview } from './ProfileDisplayPreview';
-import { DashboardProfileSettings } from './DashboardProfileSettings';
 import { LiveSessionStatus } from './LiveSessionStatus';
 import { UpdatePanel, useUpdate } from '../../app/Updates';
+import { countActiveDisplays, formatDashboardTimestamp, type ProfileSection } from './dashboardModel';
+import { ProfileDetailPanel } from './ProfileDetailPanel';
+import { AppIcon, type AppIconName } from '../../shared/ui/AppIcon';
+import landscape from '../../assets/sidebar-landscape.svg';
+import { EditProfileDialog } from './ProfileDialogs';
 
-const profilePreviewItemCount = 3;
+// A card shows up to three application icons, then "+N" when the profile has more items.
+const profileRowIconCount = 3;
 type ModeCommand = 'activateSelectedProfile' | 'activateProfile' | 'enterWorkMode';
 export type DashboardScrollPosition = { frame: number; workspace: number; profiles: number };
 
@@ -27,15 +31,17 @@ export type DashboardPageProps = {
   globalWorkModeHotkey: string;
   isModeSwitching: boolean;
   isRemovingProfile: boolean;
-  message: string;
-  hasError: boolean;
   displayFailure: { profileName: string; issue: ProfileDisplayIssue; message: string } | null;
   runModeCommand: (command: ModeCommand, saveBeforeRun?: boolean, payload?: unknown) => Promise<void>;
   deleteSelectedProfile: () => Promise<void>;
+  updateProfileDetails: (originalName: string, name: string) => Promise<string | null>;
   selectProfile: (profileName: string) => void;
   createProfile: () => void;
   editSettings: (stepId: SettingsStepId, profileName?: string) => void;
   scrollMemory?: RefObject<DashboardScrollPosition | null>;
+  /** The profile section open on the dashboard: the one last viewed here or last open in the profile editor. */
+  profileSection?: ProfileSection;
+  onProfileSectionChange?: (section: ProfileSection) => void;
 };
 
 export function DashboardPage({
@@ -48,25 +54,26 @@ export function DashboardPage({
   globalWorkModeHotkey,
   isModeSwitching,
   isRemovingProfile,
-  message,
-  hasError,
   displayFailure,
   runModeCommand,
   deleteSelectedProfile,
+  updateProfileDetails,
   selectProfile,
   createProfile,
   editSettings,
-  scrollMemory
+  scrollMemory,
+  profileSection,
+  onProfileSectionChange
 }: DashboardPageProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const frameRef = useRef<HTMLElement>(null);
   const updateDialog = useRef<HTMLDialogElement>(null);
   const { status: update } = useUpdate();
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame || !scrollMemory) return;
-    const workspace = frame.querySelector('.dashboard-scroll');
-    const profiles = frame.querySelector('.dashboard-profile-list');
+    const workspace = frame.querySelector('.pd-workspace');
+    const profiles = frame.querySelector('.pd-profile-list');
     const position = scrollMemory.current;
     if (position) {
       frame.scrollTop = position.frame;
@@ -78,52 +85,55 @@ export function DashboardPage({
     };
   }, [scrollMemory]);
   const [showDeleteProfileDialog, setShowDeleteProfileDialog] = useState(false);
+  const [showEditProfileDialog, setShowEditProfileDialog] = useState(false);
+  const [query, setQuery] = useState('');
   const selectedProfile = gamingProfiles.find(profile => profile.name === (selectedProfileName || activeProfileName)) ?? gamingProfiles[0];
-  const profileKey = selectedProfile?.id ?? selectedProfile?.name;
-  const profileItems = useMemo(() => new Map(gamingProfiles.map(profile => {
-    const items = getProfileItems(profile);
-    const preview = items.slice(0, profilePreviewItemCount);
-    const firstFile = items.find(item => item.kind === 'file');
-    if (firstFile && !preview.some(item => item.kind === 'file')) preview[profilePreviewItemCount - 1] = firstFile;
-    return [profile, { items, preview }];
-  })), [gamingProfiles]);
-  const selectedItems = selectedProfile ? profileItems.get(selectedProfile)?.items ?? [] : [];
+  const profileItems = useMemo(() => new Map(gamingProfiles.map(profile => [profile, getProfileItems(profile)])), [gamingProfiles]);
+  const selectedItems = useMemo(() => selectedProfile ? profileItems.get(selectedProfile) ?? [] : [], [profileItems, selectedProfile]);
   const itemPaths = useMemo(() => {
-    const visibleItems = [...profileItems.values()].flatMap(({ preview }) => preview);
-    const selected = selectedProfile ? profileItems.get(selectedProfile)?.items ?? [] : [];
-    return [...new Set([...visibleItems, ...selected]
+    const visibleItems = [...profileItems.values()].flatMap(items => items.slice(0, profileRowIconCount));
+    return [...new Set([...visibleItems, ...selectedItems]
       .filter(item => item.kind !== 'launcher')
       .map(item => item.location))];
-  }, [profileItems, selectedProfile]);
+  }, [profileItems, selectedItems]);
   const itemIcons = useProfileItemIcons(itemPaths, 'getProfileItemIcons');
   const runtimeActiveProfileName = status.activeProfileName;
   const isActionBusy = isModeSwitching || isRemovingProfile;
-  const savedScreenCount = countScreens(workModeLayout);
+  const savedScreenCount = countActiveDisplays(workModeLayout);
   const selectedFailure = displayFailure?.profileName === selectedProfile?.name ? displayFailure : null;
-  const visibleMessage = message !== selectedFailure?.message && (hasError || (message && message !== t('setup.ready'))) ? message : null;
+  const trimmedQuery = query.trim().toLocaleLowerCase();
+  const visibleProfiles = trimmedQuery ? gamingProfiles.filter(profile => profile.name.toLocaleLowerCase().includes(trimmedQuery)) : gamingProfiles;
+  const selectedIsRunning = Boolean(selectedProfile && runtimeActiveProfileName?.toLowerCase() === selectedProfile.name.toLowerCase());
+  const formatTimestamp = (value: string | null | undefined) => formatDashboardTimestamp(value, new Date(), i18n.resolvedLanguage, {
+    today: time => t('dashboard.time.today', { time }),
+    yesterday: time => t('dashboard.time.yesterday', { time }),
+    other: (date, time) => t('dashboard.time.other', { date, time })
+  });
 
   return (
-    <main className="app-shell dashboard-shell">
-      <section className="dashboard-frame" aria-labelledby="app-title" ref={frameRef}>
-        <aside className="dashboard-navigation" aria-label={t('app.globalSettings')}>
+    <main className="app-shell pd-shell">
+      <section className="pd-frame" aria-labelledby="app-title" ref={frameRef}>
+        <aside className="pd-sidebar" aria-label={t('app.globalSettings')}>
           <LiveSessionStatus status={status} canStartProfile={Boolean(selectedProfile) && !isActionBusy && !selectedFailure}
             isModeSwitching={isModeSwitching} onEnd={() => runModeCommand('enterWorkMode')} />
-          <nav className="dashboard-nav-group dashboard-nav-return" aria-labelledby="return-settings-title">
-            <h2 id="return-settings-title" className="dashboard-sidebar-caption">{t('setup.returnSection')}</h2>
-            <DashboardNavRow icon="display" label={t('globalSection.workDisplays')} detail={savedScreenCount > 0 ? savedScreenCount : undefined} onClick={() => editSettings('work-display')} />
-            <DashboardNavRow icon="refresh" label={t('globalSection.workBehaviour')}
-              detail={enabledRestoreOptionCount}
+          <nav className="pd-nav" aria-labelledby="return-settings-title">
+            <h2 id="return-settings-title" className="pd-sidebar-caption">{t('setup.returnSection')}</h2>
+            <NavRow category="displays" label={t('globalSection.workDisplays')} detail={savedScreenCount > 0 ? <span className="pd-badge">{savedScreenCount}</span> : undefined}
+              onClick={() => editSettings('work-display')} />
+            <NavRow category="restore" label={t('globalSection.workBehaviour')}
+              detail={<span className="pd-badge">{enabledRestoreOptionCount}</span>}
               accessibleLabel={`${t('globalSection.workBehaviour')} · ${t('dashboard.enabledRestoreOptions', { count: enabledRestoreOptionCount })}`}
               onClick={() => editSettings('work-behaviour')} />
-            <DashboardNavRow icon="keyboard" label={t('dashboard.returnShortcut')}
+            <NavRow category="shortcuts" label={t('dashboard.returnShortcut')}
               accessibleLabel={globalWorkModeHotkey ? [t('globalSection.workShortcuts'), globalWorkModeHotkey].join(' · ') : t('globalSection.workShortcuts')}
               detail={globalWorkModeHotkey ? <kbd title={globalWorkModeHotkey}>{globalWorkModeHotkey}</kbd> : undefined}
               onClick={() => editSettings('work-shortcuts')} />
           </nav>
-          <nav className="dashboard-nav-group dashboard-nav-settings" aria-label={t('app.globalSettings')}>
-            {update.version ? <DashboardNavRow icon="refresh" label={t('update.available')} detail={update.version}
+          <div className="pd-landscape" aria-hidden="true"><img src={landscape} alt="" draggable={false} /></div>
+          <nav className="pd-nav pd-nav-settings" aria-label={t('app.globalSettings')}>
+            {update.version ? <NavRow icon="refresh" label={t('update.available')} detail={<span className="pd-badge">{update.version}</span>}
               onClick={() => updateDialog.current?.showModal()} /> : null}
-            <DashboardNavRow icon="settings" label={t('globalSection.appBehaviour')} onClick={() => editSettings('app-behaviour')} />
+            <NavRow category="settings" label={t('globalSection.appBehaviour')} chevron onClick={() => editSettings('app-behaviour')} />
           </nav>
         </aside>
         <dialog ref={updateDialog} className="about-dialog" aria-labelledby="dashboard-update-title">
@@ -136,51 +146,60 @@ export function DashboardPage({
           <UpdatePanel />
         </dialog>
 
-        <div className="dashboard-content">
-          <div className="dashboard-scroll">
-            <div className="dashboard-workspace">
-              <section className="dashboard-profile-browser" aria-labelledby="app-title">
-              <header className="dashboard-title-row">
+        <div className="pd-content">
+          <div className="pd-workspace">
+            <section className="pd-profiles" aria-labelledby="app-title">
+              <header className="pd-profiles-header">
                 <h1 id="app-title">{t('dashboard.profiles')}</h1>
-                <button className="secondary-button dashboard-add-profile" type="button" onClick={createProfile} disabled={isRemovingProfile}><UiIcon name="plus" size={17} />{t('dashboard.addProfile')}</button>
+                <span className="pd-heading-mark" aria-hidden="true" />
+                <button className="secondary-button pd-add-profile" type="button" onClick={createProfile} disabled={isRemovingProfile}
+                  aria-label={t('dashboard.addProfile')} title={t('dashboard.addProfile')}>
+                  <UiIcon name="plus" size={17} /><span className="pd-add-profile-label">{t('dashboard.addProfile')}</span>
+                </button>
               </header>
-              {gamingProfiles.length > 0 ? <ul className="dashboard-profile-list" aria-label={t('dashboard.profiles')}>
-                {gamingProfiles.map(profile => {
-                  const screenCount = countScreens(profile.layout);
-                  const { items = [], preview = [] } = profileItems.get(profile) ?? {};
+              {gamingProfiles.length > 0 ? <label className="pd-search">
+                <UiIcon name="search" size={18} />
+                <input type="search" value={query} placeholder={t('dashboard.searchProfiles')} aria-label={t('dashboard.searchProfiles')}
+                  onChange={event => setQuery(event.target.value)}
+                  onKeyDown={event => { if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); } }} />
+              </label> : null}
+              {visibleProfiles.length > 0 ? <ul className="pd-profile-list" aria-label={t('dashboard.profiles')}>
+                {visibleProfiles.map(profile => {
+                  const items = profileItems.get(profile) ?? [];
+                  const icons = items.slice(0, profileRowIconCount);
+                  const hiddenCount = items.length - icons.length;
+                  const isRunning = runtimeActiveProfileName === profile.name;
                   return <li key={profile.id ?? profile.name}>
-                    <button type="button" className="dashboard-profile-choice" aria-pressed={selectedProfile === profile} disabled={isActionBusy} onClick={() => selectProfile(profile.name)}>
-                      <span className="dashboard-profile-identity">
-                        <span className="dashboard-profile-name">{profile.name}</span>
-                        {runtimeActiveProfileName === profile.name ? <span className="dashboard-active-label">{t('app.active')}</span> : null}
-                      </span>
-                      <span className="dashboard-profile-meta">
-                        <span><UiIcon name="display" size={15} />{t('dashboard.screenCount', { count: screenCount })}</span>
-                        <span>
-                          {preview.length > 0 ? <span className="dashboard-profile-item-icons" aria-hidden="true">
-                            {preview.map((item, index) => <span key={index} title={item.name}><ProfileItemIcon item={item} icons={itemIcons} /></span>)}
-                          </span> : <UiIcon name="launcher" size={15} />}
-                          {t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}
+                    <button type="button" className="pd-profile-row" aria-pressed={selectedProfile === profile} disabled={isActionBusy}
+                      data-running={isRunning || undefined} onClick={() => selectProfile(profile.name)}>
+                      <span className="pd-profile-text">
+                        <span className="pd-profile-name" title={profile.name}>{profile.name}</span>
+                        <span className="pd-profile-meta">
+                          <span><UiIcon name="display" size={15} />{t('dashboard.screenCount', { count: countActiveDisplays(profile.layout) })}</span>
+                          <span className="pd-meta-separator" aria-hidden="true">•</span>
+                          <span><UiIcon name="layout" size={15} />{t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}</span>
                         </span>
                       </span>
+                      {isRunning ? <span className="pd-running-badge">{t('app.active')}</span> : null}
+                      {icons.length > 0 ? <span className="pd-profile-item-icons" title={items.map(item => item.name).join('\n')}>
+                        {icons.map((item, index) => <span key={index}><ProfileItemIcon item={item} icons={itemIcons} size={18} /></span>)}
+                        {hiddenCount > 0 ? <span className="pd-more-items">+{hiddenCount}</span> : null}
+                      </span> : null}
                     </button>
                   </li>;
                 })}
-              </ul> : <p className="dashboard-empty">{t('dashboard.noProfile')}</p>}
-              </section>
-              {selectedProfile ? <section className="dashboard-profile-detail" aria-labelledby="profile-settings-title">
-                <header className="dashboard-detail-heading">
-                  <div><p>{t('dashboard.profileSettings')}</p><h2 key={profileKey} id="profile-settings-title" title={selectedProfile.name}>{selectedProfile.name}</h2></div>
-                  <button className="primary-button dashboard-run-profile" type="button" disabled={isActionBusy} onClick={() => runModeCommand('activateProfile', false, { profileName: selectedProfile.name })}><UiIcon name="play" size={16} />{t('dashboard.runProfile')}</button>
-                </header>
-                <ProfileDisplayPreview layout={selectedProfile.layout} />
-                <DashboardProfileSettings key={profileKey} profile={selectedProfile} items={selectedItems} itemIcons={itemIcons}
-                  disabled={isActionBusy} editSettings={editSettings} />
-                <footer className="dashboard-detail-actions">
-                  <button className="dashboard-delete-profile" type="button" disabled={isActionBusy} onClick={() => setShowDeleteProfileDialog(true)}><UiIcon name="trash" size={15} />{t('dashboard.deleteProfile')}</button>
-                </footer>
-              </section> : null}
-            </div>
+              </ul> : <p className="pd-empty">{gamingProfiles.length > 0 ? t('dashboard.noSearchResults', { query: query.trim() }) : t('dashboard.noProfile')}</p>}
+            </section>
+
+            {/* No key per profile: the panel stays mounted, so the display canvas animates from one layout to the next. */}
+            {selectedProfile ? <ProfileDetailPanel
+              profile={selectedProfile} items={selectedItems} itemIcons={itemIcons}
+              disabled={isActionBusy} canEditDetails={!selectedIsRunning}
+              lastEdited={formatTimestamp(selectedProfile.lastEditedAt)}
+              onRun={() => runModeCommand('activateProfile', false, { profileName: selectedProfile.name })}
+              onEditDetails={() => setShowEditProfileDialog(true)}
+              onDelete={() => setShowDeleteProfileDialog(true)}
+              editSettings={editSettings} tab={profileSection} onTabChange={onProfileSectionChange} /> : null}
           </div>
           {selectedFailure ? <div className="dashboard-message dashboard-display-issue">
             <p role="alert">{t(displayIssueMessageKey(selectedFailure.issue.reason), {
@@ -188,7 +207,6 @@ export function DashboardPage({
             })}</p>
             <button className="secondary-button compact" type="button" disabled={isActionBusy} onClick={() => editSettings('gaming-display', selectedFailure.profileName)}>{t('dashboard.editDisplays')}</button>
           </div> : null}
-          {visibleMessage ? <footer className="dashboard-message" role={hasError ? 'alert' : 'status'}>{visibleMessage}</footer> : null}
           <MotionDialog open={showDeleteProfileDialog} titleId="delete-profile-dialog-title">
             <h3 id="delete-profile-dialog-title">{t('dashboard.deleteDialog')}</h3>
             <p>{t('dashboard.deleteDialogConfirm', { name: selectedProfile ? selectedProfile.name : '' })}</p>
@@ -197,27 +215,39 @@ export function DashboardPage({
               <button className="danger-button secondary-button" type="button" disabled={isRemovingProfile} onClick={() => { void (async () => { await deleteSelectedProfile(); setShowDeleteProfileDialog(false); })(); }}><UiIcon name="trash" size={15} />{isRemovingProfile ? t('dashboard.deleteDialogDeleting') : t('dashboard.deleteDialogDelete')}</button>
             </div>
           </MotionDialog>
+          {selectedProfile ? <EditProfileDialog open={showEditProfileDialog} name={selectedProfile.name}
+            onCancel={() => setShowEditProfileDialog(false)}
+            onSave={async name => {
+              const error = await updateProfileDetails(selectedProfile.name, name);
+              if (!error) setShowEditProfileDialog(false);
+              return error;
+            }} /> : null}
         </div>
       </section>
     </main>
   );
 }
 
-type DashboardNavRowProps = {
-  icon: UiIconName;
+type NavRowProps = {
+  /** A category from the Retro icon set, or a simple line icon for an action such as an available update. */
+  category?: AppIconName;
+  icon?: UiIconName;
   label: string;
   accessibleLabel?: string;
   detail?: ReactNode;
+  chevron?: boolean;
   onClick: () => void;
 };
 
-function DashboardNavRow({ icon, label, accessibleLabel, detail, onClick }: DashboardNavRowProps) {
+function NavRow({ category, icon = 'info', label, accessibleLabel, detail, chevron = false, onClick }: NavRowProps) {
   return (
-    <button type="button" className="dashboard-nav-row" aria-label={accessibleLabel} onClick={onClick}>
-      <UiIcon name={icon} size={17} className="dashboard-nav-icon" />
-      <span className="dashboard-nav-label">{label}</span>
-      {detail === undefined ? null : <span className="dashboard-nav-meta">{detail}</span>}
-      <UiIcon name="chevronRight" size={14} className="dashboard-nav-chevron" />
+    <button type="button" className="pd-nav-row" aria-label={accessibleLabel} onClick={onClick}>
+      {category
+        ? <span className="pd-nav-icon pd-nav-icon--art" aria-hidden="true"><AppIcon name={category} size={26} /></span>
+        : <span className="pd-nav-icon" aria-hidden="true"><UiIcon name={icon} size={20} /></span>}
+      <span className="pd-nav-label">{label}</span>
+      {detail === undefined ? null : <span className="pd-nav-meta">{detail}</span>}
+      {chevron ? <UiIcon name="chevronRight" size={16} className="pd-nav-chevron" /> : null}
     </button>
   );
 }
@@ -231,8 +261,4 @@ function displayIssueMessageKey(reason: string) {
     case 'CapabilityBelowBestKnown': return 'dashboard.displayIssueMode';
     default: return 'dashboard.displayIssueUnverified';
   }
-}
-
-function countScreens(layout: DisplayLayoutSnapshot | null) {
-  return layout?.displays.filter(display => display.isActive).length ?? 0;
 }

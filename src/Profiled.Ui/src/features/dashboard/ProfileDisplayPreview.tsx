@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DisplayLayoutSnapshot, DisplayPathSnapshot } from '../../bridge/contracts';
+import type { DisplayLayoutSnapshot, DisplayPathSnapshot, GamingProfileDisplayTopology } from '../../bridge/contracts';
+import { getRefreshPolicy, isSameProfileDisplay } from '../displays/displayTopology';
 import { computeTopologyBounds, rectFromPosition, type GeometryRect } from '../displays/geometry';
 import { DisplayTileLabels } from '../displays/components/DisplayTileLabels';
 import { motionTiming, reducedMotionQuery } from '../../shared/ui/motion';
@@ -92,7 +93,24 @@ function animateGeometry(node: HTMLElement, { from, to }: PreviewMotion, timing:
   ];
 }
 
-export function ProfileDisplayPreview({ layout }: { layout: DisplayLayoutSnapshot }) {
+/** The refresh rate the profile sets on a display: its fixed rate, or the highest one when that is the policy. */
+function refreshLabel(display: DisplayPathSnapshot, topology: GamingProfileDisplayTopology | null | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string) {
+  const target = topology?.displays.find(candidate => isSameProfileDisplay(candidate, display));
+  const hz = (numerator?: number, denominator?: number) => numerator && denominator ? Math.round(numerator / denominator) : 0;
+  if (target && getRefreshPolicy(target) === 'Fixed') {
+    const fixed = hz(target.fixedRefreshRateNumerator, target.fixedRefreshRateDenominator);
+    if (fixed > 0) return `${fixed} Hz`;
+  }
+  if (target && getRefreshPolicy(target) === 'AutoHighest') {
+    const highest = hz(target.capabilityExpectation?.lastKnownGoodMaxRefreshNumerator, target.capabilityExpectation?.lastKnownGoodMaxRefreshDenominator);
+    // Without a known highest rate the tile shows no refresh line rather than a vague "highest" label.
+    return highest > 0 ? t('profile.refreshTileHighest', { hz: highest }) : undefined;
+  }
+  return display.refreshRateHz > 0 ? `${Math.round(display.refreshRateHz)} Hz` : undefined;
+}
+
+export function ProfileDisplayPreview({ layout, topology }: { layout: DisplayLayoutSnapshot; topology?: GamingProfileDisplayTopology | null }) {
   const { t } = useTranslation();
   const { tiles, bounds } = useMemo(() => getPreview(layout), [layout]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -233,13 +251,14 @@ export function ProfileDisplayPreview({ layout }: { layout: DisplayLayoutSnapsho
     <div className="dashboard-display-map">
       <div className="dashboard-display-stage" ref={stageRef}>
         <div className="dashboard-display-exits" ref={exitsRef} aria-hidden="true" />
-        {hasDisplays ? <div className="dashboard-display-canvas" style={{ aspectRatio, maxWidth: `${128 * aspectRatio}px` }}>
+        {hasDisplays ? <div className="dashboard-display-canvas" style={{ aspectRatio, maxWidth: `calc(var(--dashboard-preview-canvas-height, 128px) * ${aspectRatio})` }}>
           {tiles.map(({ display, key, rect }, index) => {
             const number = index + 1;
             const name = display.identity.friendlyName || t('profile.displayUnknown');
+            const refresh = refreshLabel(display, topology, t);
             const resolution = `${display.width} × ${display.height}`;
             const primary = display.isPrimary ? t('profile.topologyPrimary') : undefined;
-            const description = [`#${number} ${name}`, resolution, primary].filter(Boolean);
+            const description = [`#${number} ${name}`, resolution, refresh, primary].filter(Boolean);
             return <span key={key} data-display-key={key} className="dashboard-display-tile" role="img"
               title={description.join('\n')} aria-label={description.join(', ')} style={{
                 left: `${100 * (rect.left - bounds.minX) / bounds.width}%`,
@@ -248,7 +267,7 @@ export function ProfileDisplayPreview({ layout }: { layout: DisplayLayoutSnapsho
                 height: `${100 * rect.height / bounds.height}%`
               }}>
               <span className={`dashboard-display-shape${display.isPrimary ? ' is-primary' : ''}`} />
-              <span className="dashboard-display-labels"><DisplayTileLabels number={number} name={name} resolution={resolution} primary={primary} /></span>
+              <span className="dashboard-display-labels"><DisplayTileLabels number={number} name={name} resolution={resolution} refresh={refresh} primary={primary} /></span>
             </span>;
           })}
         </div> : <p className="dashboard-display-empty">{t('dashboard.consoleDisplayMissing')}</p>}

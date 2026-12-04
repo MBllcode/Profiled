@@ -90,7 +90,7 @@ public sealed class ModeOrchestrator : IModeOrchestrator
             _logger.LogInformation("Runtime mode initialized to Work after completed first run.");
         }
 
-        return CreateStatus(settings);
+        return CreateStatus(settings, runtimeState);
     }
 
     // Compatibility entry point for older commands; all activation uses the profile pipeline.
@@ -523,14 +523,22 @@ public sealed class ModeOrchestrator : IModeOrchestrator
                 ProfiledMode.Work => "Work",
                 _ => "Profile"
             };
-            var persistedProfileId = requestedMode == ProfiledMode.GamingProfile
-                ? _profileSettingsResolver.ResolveProfileId(
-                    (await _settingsService.LoadAsync(cancellationToken)).Display,
-                    committedProfileId)
+            var displaySettings = requestedMode == ProfiledMode.GamingProfile
+                ? (await _settingsService.LoadAsync(cancellationToken)).Display
                 : null;
-            state.LastActiveProfileId = requestedMode == ProfiledMode.GamingProfile
-                ? persistedProfileId
-                : null;
+            var persistedProfileId = displaySettings is null
+                ? null
+                : _profileSettingsResolver.ResolveProfileId(displaySettings, committedProfileId);
+            state.LastActiveProfileId = persistedProfileId;
+            if (displaySettings is not null)
+            {
+                state.LastProfileRunName = displaySettings.GamingProfiles.FirstOrDefault(profile =>
+                        string.Equals(profile.Id, persistedProfileId, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(profile.Name, persistedProfileId, StringComparison.OrdinalIgnoreCase))?.Name
+                    ?? committedProfileId;
+                state.LastProfileRunId = persistedProfileId;
+                state.LastProfileRunAt = state.LastCompletedAt;
+            }
             _logger.LogInformation(
                 "[LAST ACTIVE MODE] Mode={Mode} ProfileId={ProfileId} Result=Persisted",
                 state.LastActiveMode,
@@ -544,7 +552,7 @@ public sealed class ModeOrchestrator : IModeOrchestrator
         await _runtimeStateService.SaveAsync(state, cancellationToken);
     }
 
-    private AppStatus CreateStatus(AppSettings settings)
+    private AppStatus CreateStatus(AppSettings settings, RuntimeState runtimeState)
     {
         var activeProfileName = _profileSettingsResolver.ResolveProfileName(settings.Display, null);
         var activeConfiguration = _profileSettingsResolver.ResolveConfiguration(settings.Display, activeProfileName);
@@ -564,6 +572,8 @@ public sealed class ModeOrchestrator : IModeOrchestrator
                         activeConfiguration?.Behaviour ?? settings.Gaming)
                     ? null
                     : activeConfiguration?.Launcher.Type ?? settings.Launcher.Type,
+                LastProfileRunName = ResolveLastProfileRunName(settings, runtimeState),
+                LastProfileRunAt = runtimeState.LastProfileRunAt,
                 LastOperation = _lastOperation,
                 LastOperationDurationMs = _lastOperationDurationMs,
                 LastError = _lastError,
@@ -571,6 +581,15 @@ public sealed class ModeOrchestrator : IModeOrchestrator
                 SettingsPath = _settingsService.SettingsPath
             };
         }
+    }
+
+    // Profiles can be renamed after they ran, so prefer the current name of the same profile.
+    private static string? ResolveLastProfileRunName(AppSettings settings, RuntimeState runtimeState)
+    {
+        if (string.IsNullOrWhiteSpace(runtimeState.LastProfileRunId)) return runtimeState.LastProfileRunName;
+        return settings.Display.GamingProfiles.FirstOrDefault(profile =>
+                string.Equals(profile.Id, runtimeState.LastProfileRunId, StringComparison.OrdinalIgnoreCase))?.Name
+            ?? runtimeState.LastProfileRunName;
     }
 
     private static IReadOnlyCollection<DisplayIdentity> GetConsoleDisplays(AppSettings settings)

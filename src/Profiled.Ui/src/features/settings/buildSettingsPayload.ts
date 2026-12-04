@@ -1,4 +1,4 @@
-import { profileLayout, type Profile } from '../profiles/profileModel.ts';
+import { normalizeProfileKind, profileLayout, type Profile } from '../profiles/profileModel.ts';
 import { normalizeLanguageCode } from '../../i18n/language.ts';
 import { normalizeControllerShortcut } from '../shortcuts/controllers.ts';
 import { normalizeHotkeyForDisplay } from '../shortcuts/hotkeys.ts';
@@ -82,7 +82,8 @@ export function buildSettingsPayload(
           launcher: { ...(previous?.launcher.type === application.type ? previous.launcher : application),
             targetDisplayId: state.selectedConsoleDisplay?.monitorDevicePath ?? null },
           hotkeys: { ...previous?.hotkeys, enterProfile: normalizeHotkeyForDisplay(profile.hotkeys.enterProfile), enterWorkMode: previous?.hotkeys?.enterWorkMode ?? '' },
-          controllerShortcut: normalizeControllerShortcut(profile.controllerShortcut)
+          controllerShortcut: normalizeControllerShortcut(profile.controllerShortcut),
+          kind: normalizeProfileKind(profile.kind)
         };
       }),
       gamingProfileBehaviours: effectiveGamingProfiles.map(profile => ({ profileName: profile.name, behaviour: profile.behaviour })),

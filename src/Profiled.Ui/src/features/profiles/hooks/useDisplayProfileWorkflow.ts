@@ -86,7 +86,9 @@ export function useDisplayProfileWorkflow(options: Options) {
     const updated = profileBeingUpdated
       ? { ...profileBeingUpdated, name: resolvedProfileName, displayTopology: topology, layout }
       : createProfile({ id: createProfileId(), name: trimmedName, displayTopology: topology, layout }, {
-          behaviour: { ...gamingBehaviour } as Profile['behaviour'], application: launcher
+          behaviour: { ...gamingBehaviour } as Profile['behaviour'], application: launcher,
+          // Profiled and GameShell share one profile list, so a new profile carries the shared kind.
+          kind: 'Gaming'
         });
     const nextProfiles = profileBeingUpdated
       ? profiles.map(profile => profile === profileBeingUpdated ? updated : profile)

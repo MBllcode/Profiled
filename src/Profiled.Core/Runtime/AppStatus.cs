@@ -13,6 +13,8 @@ public sealed class AppStatus
     public bool HasGamingProfiles { get; init; }
     public string? ActiveProfileName { get; init; }
     public string? ActiveLauncher { get; init; }
+    public string? LastProfileRunName { get; init; }
+    public DateTimeOffset? LastProfileRunAt { get; init; }
     public string? LastOperation { get; init; }
     public long? LastOperationDurationMs { get; init; }
     public string? LastError { get; init; }

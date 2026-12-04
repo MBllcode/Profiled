@@ -487,6 +487,12 @@ public sealed class ModeOrchestratorTests
         Assert.Equal(144, settings.Display.KnownPhysicalDisplays.Single().BestKnownCapability!.MaxRefreshRateHz);
         Assert.Equal("Profile", runtime.State.LastActiveMode);
         Assert.Equal("KONSOLA", runtime.State.LastActiveProfileId);
+        Assert.Equal("KONSOLA", runtime.State.LastProfileRunName);
+        Assert.NotNull(runtime.State.LastProfileRunAt);
+
+        var status = await orchestrator.GetStatusAsync();
+        Assert.Equal("KONSOLA", status.LastProfileRunName);
+        Assert.Equal(runtime.State.LastProfileRunAt, status.LastProfileRunAt);
     }
 
     [Fact]
