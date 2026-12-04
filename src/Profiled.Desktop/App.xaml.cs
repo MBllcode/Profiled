@@ -359,6 +359,8 @@ public partial class App : System.Windows.Application
             () => RunTrayCommandAsync(() => _modeCommandService!.EnterWorkModeAsync()),
             OnExitMenuClick);
         _trayHost.Start(startupSettings);
+        var windowsIntegration = _serviceProvider!.GetRequiredService<IWindowsIntegrationService>();
+        _ = Task.Run(windowsIntegration.RefreshShellIconIfChanged);
     }
 
     private void OnExitMenuClick()

@@ -20,7 +20,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RootNamespace>Profiled.Desktop</RootNamespace>
-    <ApplicationIcon>Assets\profiled-desktop.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\profiled.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ProfiledWebRoot Condition="'$(ProfiledWebRoot)' == ''">wwwroot</ProfiledWebRoot>
   </PropertyGroup>
@@ -38,10 +38,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\profiled-window.ico" />
-    <Resource Include="Assets\Geist-Regular.ttf" />
-    <EmbeddedResource Include="Assets\profiled-desktop.ico" LogicalName="Profiled.DesktopIcon" />
-    <EmbeddedResource Include="Assets\profiled-tray.ico" LogicalName="Profiled.TrayIcon" />
+    <!-- One application icon (two displays and the P monogram) for the EXE, the window, the taskbar and the tray. -->
+    <Resource Include="Assets\profiled.ico" />
+    <!-- The caption brand logo, the same artwork; the name is drawn from outlines in MainWindow.xaml. -->
+    <Resource Include="Assets\profiled-64.png" />
+    <!-- The fine grain shared with the web surfaces, tiled over the title bar. -->
+    <Resource Include="Assets\grain.png" />
+    <EmbeddedResource Include="Assets\profiled.ico" LogicalName="Profiled.AppIcon" />
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="Profiled.License" />
     <AssemblyMetadata Include="License" Value="$(PackageLicenseExpression)" />
     <AssemblyMetadata Include="UpdatePublicKey" Value="$(ProfiledUpdatePublicKey)" Condition="'$(ProfiledUpdatePublicKey)' != ''" />

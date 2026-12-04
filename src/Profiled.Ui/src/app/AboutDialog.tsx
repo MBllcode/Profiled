@@ -4,6 +4,7 @@ import type { AppAboutInfo } from '../bridge/contracts';
 import { sendBridgeCommand, subscribeBridgeEvent } from '../bridge/webViewBridge';
 import { LicenseNotices } from '../features/settings/components/LicenseNotices';
 import { UiIcon } from '../shared/ui/UiPrimitives';
+import { AppIcon } from '../shared/ui/AppIcon';
 import { UpdatePanel } from './Updates';
 
 export function AboutDialog() {
@@ -18,6 +19,7 @@ export function AboutDialog() {
     setInfo((event as { info: AppAboutInfo }).info);
   }), []);
 
+  // The About key lives in the window's title bar; the host takes its localized name from here.
   useEffect(() => {
     void sendBridgeCommand('setAboutLabel', { label: title }).catch(() => {});
   }, [title]);
@@ -44,7 +46,7 @@ export function AboutDialog() {
         </form>
       </header>
       <div className="about-dialog-identity">
-        <img src="./assets/profiled-logo.png" width="60" height="60" alt="" />
+        <AppIcon name="profiled" size={64} />
         <p className="about-dialog-name">{info.name}</p>
         <p className="about-dialog-tagline">One desktop. Multiple setups.</p>
         {info.version ? <p className="about-dialog-version">{t('about.version', { version: info.version })}</p> : null}

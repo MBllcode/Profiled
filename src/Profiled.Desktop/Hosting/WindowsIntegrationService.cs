@@ -52,6 +52,57 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
             startupRegistration.ShortcutArguments);
     }
 
+    public void RefreshShellIconIfChanged()
+    {
+        try
+        {
+            var stamp = Windowing.AppIcons.GetIconStamp();
+            using var key = Registry.CurrentUser.CreateSubKey(ShellStateKeyPath, writable: true);
+            if (string.IsNullOrEmpty(stamp) || string.Equals(key.GetValue(IconStampValueName) as string, stamp, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            // Explorer keeps shortcut icons keyed by "Profiled.exe,0", so a new artwork in the same EXE stays hidden
+            // behind the old cached picture until the shell is told that icons changed.
+            var processPath = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(processPath))
+            {
+                NotifyShellItemChanged(processPath);
+            }
+            SHChangeNotify(ShcneAssocChanged, ShcnfIdList, 0, 0);
+            key.SetValue(IconStampValueName, stamp);
+            _logger.LogInformation("Shell icon cache refresh requested for the new application icon {IconStamp}.", stamp);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Shell icon cache refresh failed.");
+        }
+    }
+
+    private const string ShellStateKeyPath = @"Software\Profiled";
+    private const string IconStampValueName = "ShellIconStamp";
+    private const int ShcneUpdateItem = 0x00002000;
+    private const int ShcneAssocChanged = 0x08000000;
+    private const uint ShcnfIdList = 0x0000;
+    private const uint ShcnfPathW = 0x0005;
+
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int eventId, uint flags, nint item1, nint item2);
+
+    private static void NotifyShellItemChanged(string path)
+    {
+        var pointer = Marshal.StringToHGlobalUni(path);
+        try
+        {
+            SHChangeNotify(ShcneUpdateItem, ShcnfPathW, pointer, 0);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pointer);
+        }
+    }
+
     private void TryApplyShortcut(
         string baseDirectory,
         string relativeShortcutPath,
@@ -167,6 +218,7 @@ public sealed class WindowsIntegrationService : IWindowsIntegrationService
         shortcut.Description = "Profiled";
         shortcut.IconLocation = $"{targetPath},0";
         shortcut.Save();
+        NotifyShellItemChanged(shortcutPath);
     }
 
     private static object OpenShortcut(string shortcutPath)
