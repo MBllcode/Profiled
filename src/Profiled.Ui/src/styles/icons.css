@@ -555,3 +555,20 @@
     margin-left: 0;
   }
 }
+
+/* Retro category icons and the application icon (AppIcon). The artwork has its own frame, depth and colour, so it is
+   shown as supplied: no tint, filter, extra shadow or pixelated scaling, and always at its natural square. */
+.app-icon {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  user-select: none;
+}
+
+.page-header-icon {
+  margin-block: -2px;
+}
+
+.first-run-summary-option > .first-run-option-icon {
+  margin-inline: 2px;
+}

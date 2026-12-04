@@ -1,18 +1,10 @@
 @media (min-width: 1500px) {
-  .setup-window {
-    grid-template-columns: 270px minmax(0, 1fr);
-  }
-
   .wizard-copy {
     width: min(1280px, 100%);
   }
 }
 
 @media (max-width: 1180px) {
-  .setup-window {
-    grid-template-columns: 218px minmax(0, 1fr);
-  }
-
   .section-shortcuts,
   .gaming-behaviour-grid,
   .mode-card-grid,
@@ -398,7 +390,10 @@
     overflow-y: auto;
     padding-bottom: 32px;
   }
+}
 
+/* Compact spacing only close to the minimum window height; taller windows keep full-size rows. */
+@media (max-height: 720px) {
   .wizard-copy > h2 {
     margin-bottom: 8px;
   }

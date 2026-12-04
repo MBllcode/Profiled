@@ -1,0 +1,171 @@
+/* Materials for the editor views. theme.css defines the materials (raised, copper, recessed, panel) and builds the
+   shared controls; this module only names which material each editor part is made of, so the editors share the
+   dashboard's construction without colours of their own. It loads after the editor modules and before the
+   dashboard. */
+
+/* Structural panels: a rim lit at the top, a matte face with the shared grain, a short drop. */
+.displays-step .display-canvas-workspace,
+.application-workspace .setup-monitor {
+  border: 1px solid transparent;
+  background: var(--gs-grain) padding-box, var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
+}
+
+.application-workspace .setup-monitor-heading {
+  background: transparent;
+}
+
+/* Recessed wells: the light falls into them. */
+.application-workspace .setup-app,
+.application-workspace .setup-app-modes,
+.application-workspace .setup-monitor-number {
+  border-color: transparent;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+}
+
+.display-workspace-map {
+  background:
+    var(--gs-display-grid),
+    radial-gradient(ellipse 70% 65% at 50% 48%, #0C1D25, #08171E 70%, #06131A);
+  box-shadow: inset 0 1px 0 rgb(0 0 0 / .35), inset 0 6px 14px -8px rgb(0 0 0 / .7);
+}
+
+/* Raised modules inside the canvas and the list of displays to add. */
+.display-selection-toolbar,
+.displays-step .display-available-display {
+  border: 1px solid transparent;
+  background: var(--gs-raised-fill);
+  box-shadow: var(--gs-raised-shadow);
+}
+
+/* Segment keys: bare in the well, the chosen one a copper plate. */
+.application-workspace .setup-app-modes button:enabled:hover:not([aria-pressed=true]) {
+  background: var(--gs-raised-fill);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 1px 0 var(--gs-shadow-color);
+}
+
+.application-workspace .setup-app-modes button[aria-pressed=true] {
+  border-color: transparent;
+  background: var(--gs-selected-fill);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge-copper), 0 1px 0 #1E100A;
+}
+
+.application-workspace .setup-app-modes button[aria-pressed=true]:enabled:hover {
+  background: var(--gs-selected-fill-hover);
+}
+
+/* Display tiles are hardware, as on the dashboard: a thin bezel lit along its top (rim, inner edge, face) around a
+   recessed screen. The screen is the face; the bezel is drawn by spread inset shadows, which follow the corners. */
+.display-workspace-map .display-topology-tile .display-topology-node {
+  border-color: transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(172deg, #142D37, #0F242D 55%, #0B1D25) padding-box,
+    linear-gradient(180deg, #627D85 0%, #3D5860 40%, #22393F 75%, #0B171D 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px var(--gs-inner-edge),
+    inset 0 0 0 3px #1D3540,
+    inset 0 0 0 4px #050F15,
+    0 2px 0 var(--gs-shadow-color),
+    0 8px 14px -8px rgb(0 0 0 / .6);
+}
+
+.display-workspace-map .display-topology-tile .display-topology-node:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(172deg, #173340, #112830 55%, #0D2029) padding-box,
+    linear-gradient(180deg, #77929A 0%, #4A666F 40%, #273F46 75%, #0D1A21 100%) border-box;
+}
+
+/* The primary display keeps the same bezel, edged in copper; its tag names it. */
+.display-workspace-map .display-topology-tile .display-topology-node.is-primary {
+  border-color: transparent;
+  background:
+    linear-gradient(172deg, #1A2D33, #12252C 55%, #0D1E25) padding-box,
+    var(--gs-rim-copper) border-box;
+}
+
+.display-workspace-map .display-topology-node > .display-topology-node-number {
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+  color: var(--gs-text-secondary);
+  text-align: center;
+}
+
+.display-workspace-map .display-topology-node.is-primary > .display-topology-node-number {
+  color: var(--gs-accent-text);
+}
+
+.display-workspace-map .display-topology-node > small {
+  color: var(--gs-text-secondary);
+  font-family: var(--gs-font-mono);
+}
+
+.display-workspace-map .display-topology-node > em {
+  padding: 1px 6px;
+  border: 1px solid rgb(161 106 73 / .55);
+  border-radius: 2px;
+  background: rgb(58 34 24 / .45);
+  color: var(--gs-accent-text);
+  font-family: var(--gs-font-mono);
+  font-style: normal;
+  letter-spacing: .12em;
+}
+
+/* The tag keeps its own width, centred on the bottom edge of the screen. */
+.display-workspace-map .display-topology-tile .display-topology-node > em {
+  inset: auto auto min(9px, 7cqh) 50%;
+  transform: translateX(-50%);
+}
+
+/* Displays that share an edge in Windows would touch on the map and their bezels, drop and selection ring would run
+   into each other, so every screen sits 3px inside its own cell and adjacent displays keep a narrow seam. */
+.display-workspace-map .display-topology-tile .display-topology-node {
+  inset: 3px;
+  width: auto;
+  height: auto;
+}
+
+/* Selection is its own ring outside the bezel, so it never changes the tile's construction or size; it stays within
+   the cell, clear of a neighbouring display. */
+.display-workspace-map .display-topology-tile .display-topology-node.is-selected {
+  outline: 2px solid var(--gs-accent-text);
+  outline-offset: 1px;
+}
+
+.display-workspace-map .display-topology-tile .display-topology-node:focus-visible {
+  outline: var(--gs-focus-outline);
+  outline-offset: 1px;
+}
+
+/* Line-icon keys (IconBadge) across every editor: the small raised plate of the dashboard's detail lists, with a
+   lit rim, a dark inner edge, a matte face and a short drop. The icon sits in the secondary text colour and warms to
+   copper when its row is under the pointer; a disabled row seats it in a recessed well instead. */
+.icon-badge {
+  border: 1px solid transparent;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-raised-fill);
+  color: var(--gs-text-secondary);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 2px 0 var(--gs-shadow-color);
+}
+
+.setting-row:hover:not(.is-disabled) .setting-row-icon,
+.section-shortcuts button:hover > .icon-badge {
+  color: var(--gs-accent-text);
+}
+
+.section-shortcuts button > .icon-badge {
+  color: var(--gs-text-secondary);
+}
+
+.setting-row.is-disabled .setting-row-icon {
+  border-color: transparent;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+  color: var(--gs-text-muted);
+}

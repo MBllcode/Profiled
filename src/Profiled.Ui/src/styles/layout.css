@@ -389,7 +389,7 @@ body,
   height: 36px;
   place-items: center;
   border: 1px solid var(--gs-border-strong);
-  border-radius: 50%;
+  border-radius: 10px;
   background: var(--gs-surface-inset);
   font: 600 .92rem var(--font-technical);
 }
@@ -566,15 +566,6 @@ body,
 
 .first-run-nav .secondary-button { grid-column: 1; justify-self: start; }
 .first-run-next { grid-column: 3; justify-self: end; width: min(200px, 100%); min-width: 0; }
-.first-run-footer-message {
-  grid-column: 2;
-  align-self: center;
-  margin: 0;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .first-run-nav button { min-height: 42px; }
 .first-run-nav .secondary-button { min-width: min(96px, 100%); max-width: 100%; overflow-wrap: anywhere; }
@@ -920,6 +911,38 @@ body,
   .display-parameter-section:nth-child(n+3) { padding-top: 8px; border-top: 1px solid var(--gs-border); }
 }
 
+/* A medium workspace keeps the parameters to two short rows: the selected display as one slim line across the top,
+   and position, resolution and refresh side by side under it, so the canvas and the display list stay in view. */
+@container (min-width: 580px) and (max-width: 760px) {
+  .display-parameter-bar { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+  .display-parameter-section:first-child {
+    grid-column: 1 / -1;
+    grid-template-rows: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .display-parameter-section:first-child .display-parameter-identity > div { display: flex; align-items: baseline; gap: 8px; }
+  .display-parameter-section:nth-child(2) { border-inline-start: 0; }
+  .display-parameter-section:nth-child(3) { border-inline-start: 1px solid var(--gs-divider); }
+  .display-parameter-section:nth-child(n+2) { padding-top: 8px; border-top: 1px solid var(--gs-border); }
+}
+
+/* A narrow workspace keeps its header on one line: the layout actions become icon keys named by their tooltips. */
+@container (max-width: 860px) {
+  .display-workspace-header { flex-wrap: nowrap; }
+  .display-workspace-header .display-diagnostics-actions { flex-wrap: nowrap; margin-inline-start: auto; }
+  .display-workspace-header .compact { width: 34px; padding: 0; justify-content: center; }
+  .display-workspace-header .display-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @container (max-width: 500px) {
   .display-parameter-bar { grid-template-columns: minmax(0, 1fr); }
   .display-parameter-section + .display-parameter-section {
@@ -937,7 +960,8 @@ body,
 
 .displays-step .display-inventory-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 318px), 360px));
+  /* The cards share the full row width, so a wide window shows wider cards instead of a gap on the right. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 8px;
   min-width: 0;
   margin-top: 0;
@@ -990,6 +1014,7 @@ body,
 }
 
 @media (max-height: 760px) {
+  .displays-step .display-available-display { padding-block: 6px; }
   .first-run-content:has(.first-run-layout--editing) { padding-block: 12px; }
   .first-run-layout--editing { gap: 8px; }
   .displays-step .display-topology-editor { gap: 8px; }
@@ -1009,7 +1034,8 @@ body,
   min-width: 0;
 }
 
-@media (max-height: 850px) {
+/* Compact spacing only close to the minimum window height; taller windows keep full-size rows. */
+@media (max-height: 720px) {
   .setup-page,
   .dashboard-page,
   .wizard-main .setup-page {
@@ -1105,3 +1131,251 @@ body,
 @media (max-height: 760px) {
   .wizard-main .setup-page--display-editor { padding-block: var(--space-3) var(--space-1); }
 }
+
+/* First run, Retro Digital: the grained workspace, the dashboard's caption and heading voice, panels in the shared
+   panel material and the optional settings as raised plates. A faint pixel landscape sits behind the copy. */
+.first-run-frame {
+  position: relative;
+  background: var(--gs-grain), var(--gs-workspace);
+}
+
+.first-run-progress { grid-row: 1; }
+.first-run-content { grid-row: 2; grid-column: 1; position: relative; z-index: 1; }
+.first-run-footer { grid-row: 3; }
+
+.first-run-progress {
+  background: var(--gs-grain), linear-gradient(180deg, #11272F, #0F232B);
+  border-bottom: 1px solid #22404A;
+  box-shadow: 0 1px 0 #07141A;
+}
+
+.first-run-footer {
+  background: var(--gs-grain), linear-gradient(180deg, #0F232B, #0D2028);
+  border-top: 1px solid #22404A;
+}
+
+.first-run-steps li { font-size: 15px; }
+
+.first-run-scene {
+  grid-row: 2;
+  grid-column: 1;
+  align-self: end;
+  justify-self: start;
+  width: min(30%, 380px);
+  margin-inline-start: var(--first-run-inset);
+  opacity: .8;
+  pointer-events: none;
+}
+
+.first-run-scene img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent 12%, #000 50%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent 12%, #000 50%);
+  mask-composite: intersect;
+}
+
+@media (max-height: 620px), (max-width: 740px) {
+  .first-run-scene { display: none; }
+}
+
+/* The heading block: a caption that runs into a rule and the retro mark, the category icon, and a large title. */
+:is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 14px;
+}
+
+.first-run-content :is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header-eyebrow {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--gs-text-secondary);
+  font-size: 12px;
+  font-weight: var(--gs-weight-semibold);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.first-run-content :is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header-eyebrow::after {
+  content: "";
+  flex: 0 1 140px;
+  min-width: 0;
+  height: 12px;
+  background:
+    linear-gradient(var(--gs-border-strong), var(--gs-border-strong)) left center / calc(100% - 40px) 1px no-repeat,
+    url("../assets/retro-mark.svg") right center / 30px 12px no-repeat;
+}
+
+:is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header-title-row {
+  align-items: center;
+  font-size: clamp(32px, 3.2vw, 42px);
+}
+
+:is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header-icon {
+  align-self: center;
+  margin: 0;
+}
+
+.first-run-content :is(.first-run-welcome, .first-run-layout--review, .first-run-summary) .page-header-description {
+  max-inline-size: 44ch;
+  color: var(--gs-text-secondary);
+  font-size: clamp(15px, 1.25vw, 17px);
+  line-height: 1.6;
+}
+
+/* Panels share the dashboard's panel material. */
+.first-run-welcome .language-panel,
+.first-run-display-review,
+.first-run-summary-panel {
+  border: 1px solid transparent;
+  background: var(--gs-grain) padding-box, var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
+}
+
+.first-run-welcome .language-panel .field-label { font-size: 17px; font-weight: var(--gs-weight-semibold); }
+.first-run-welcome .language-panel-hint { color: var(--gs-text-secondary); font-size: 14px; line-height: 1.5; }
+.first-run-welcome .language-select { font-size: 15px; }
+.first-run-layout-summary h3 { font-size: 17px; }
+
+.first-run-summary-panel h3 {
+  font-family: var(--gs-font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.first-run-summary-details { gap: 10px; font-size: 15px; }
+.first-run-summary-details dd { color: var(--gs-text); font-weight: var(--gs-weight-semibold); }
+.first-run-summary-options { gap: 10px; }
+
+/* The optional settings are keys that open an editor, built like the General settings plate of the dashboard. */
+.first-run-summary-option {
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  background: var(--gs-raised-fill);
+  box-shadow: var(--gs-raised-shadow);
+  cursor: pointer;
+}
+
+.first-run-summary-option:hover:not(:disabled) {
+  background: var(--gs-raised-fill-hover);
+}
+
+.first-run-summary-option:active:not(:disabled) {
+  background: var(--gs-raised-fill-pressed);
+  box-shadow: var(--gs-raised-shadow-pressed);
+  transform: var(--gs-control-press);
+}
+
+.first-run-option-label strong { font-size: 16px; }
+.first-run-option-label > span { font-size: 14px; line-height: 1.45; }
+
+/* Small keys beside a panel title: a raised plate with the line icon, as in the dashboard's detail lists. */
+.panel-leading-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid transparent;
+  border-radius: var(--gs-radius-control);
+  background: var(--gs-raised-fill);
+  color: var(--gs-text-secondary);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 2px 0 var(--gs-shadow-color);
+}
+
+/* The layout status is a plain heading beside its action; it carries no icon key. */
+.first-run-layout-status { grid-template-columns: minmax(0, 1fr); }
+
+/* First-run steps are small plates with a fine chamfer: a recessed well while ahead, a raised key once done and the
+   copper selection surface for the current step. */
+.first-run-step-marker {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+  color: var(--gs-text-muted);
+  font: 600 13px var(--gs-font-mono);
+}
+
+.first-run-steps .is-complete .first-run-step-marker {
+  border-color: transparent;
+  background: var(--gs-raised-fill);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 2px 0 var(--gs-shadow-color);
+  color: var(--gs-accent-text);
+}
+
+.first-run-steps [aria-current="step"] .first-run-step-marker {
+  border-color: transparent;
+  background: var(--gs-copper-fill);
+  box-shadow: var(--gs-copper-shadow);
+  color: var(--gs-accent-foreground);
+}
+
+.first-run-steps li + li::before { background: var(--gs-line); }
+
+/* The review map draws displays as hardware, the same thin lit bezel around a recessed screen as the editor. */
+.first-run-map-screen {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(172deg, #142D37, #0F242D 55%, #0B1D25) padding-box,
+    linear-gradient(180deg, #627D85 0%, #3D5860 40%, #22393F 75%, #0B171D 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px var(--gs-inner-edge),
+    inset 0 0 0 3px #1D3540,
+    inset 0 0 0 4px #050F15,
+    0 2px 0 var(--gs-shadow-color);
+}
+
+.first-run-map-screen.is-primary {
+  border-color: transparent;
+  background:
+    linear-gradient(172deg, #1A2D33, #12252C 55%, #0D1E25) padding-box,
+    var(--gs-rim-copper) border-box;
+}
+
+.first-run-map-number,
+.first-run-map-screen.is-primary .first-run-map-number {
+  inset: min(8px, 6cqh) auto auto min(8px, 5cqw);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+  color: var(--gs-text-secondary);
+  font: 600 min(12px, 14cqh, 12cqw) var(--gs-font-mono);
+}
+
+.first-run-map-screen.is-primary .first-run-map-number { color: var(--gs-accent-text); }
+
+.first-run-map-label small { font-family: var(--gs-font-mono); }
+
+/* The primary tag is the same small copper label as on the editor map. */
+.first-run-primary-label {
+  inset: auto auto min(9px, 7cqh) 50%;
+  padding: 1px 6px;
+  border: 1px solid rgb(161 106 73 / .55);
+  border-radius: 2px;
+  background: rgb(58 34 24 / .45);
+  font: 600 min(10px, 10cqh, 11cqw) / 1.3 var(--gs-font-mono);
+  letter-spacing: .12em;
+  transform: translateX(-50%);
+}
+
+/* On a short screen the tag would cover the resolution; the copper bezel still marks the primary display. */
+@container (max-height: 104px) {
+  .first-run-primary-label { display: none; }
+}
+
+/* The first-run content takes focus only so screen readers announce the new step; it is not a control, so it draws no ring. */
+.first-run-content[tabindex="-1"]:focus,
+.first-run-content[tabindex="-1"]:focus-visible { outline: none; }

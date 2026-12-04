@@ -23,7 +23,7 @@ const notices = sections.join('\n\n' + '='.repeat(72) + '\n\n') + '\n';
 const publicRoot = resolve(root, 'src/Profiled.Ui/public');
 const theme = readFileSync(resolve(publicRoot, '../src/styles/theme.css'), 'utf8');
 const documentFonts = readFileSync(resolve(publicRoot, '../src/styles/fonts.css'), 'utf8')
-  .replace(/url\((@fontsource-variable\/geist\/files\/[^)]+\.woff2)\)/g, (_, file) => {
+  .replace(/url\((@fontsource(?:-variable)?\/[a-z-]+\/files\/[^)]+\.woff2)\)/g, (_, file) => {
     const font = readFileSync(resolve(publicRoot, '../node_modules', file)).toString('base64');
     return `url(data:font/woff2;base64,${font})`;
   });
@@ -42,7 +42,7 @@ function writeLicensePage(filename, title, content) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">
 <title>Profiled — ${title}</title><style>
 ${documentFonts}
-:root { color-scheme: dark; font: 14px/1.6 "Geist Variable", system-ui, sans-serif; background: ${themeColor('surface-inset')}; color: ${themeColor('text')}; }
+:root { color-scheme: dark; font: 14px/1.6 "IBM Plex Sans Variable", system-ui, sans-serif; background: ${themeColor('surface-inset')}; color: ${themeColor('text')}; }
 body { margin: 20px; }
 h1 { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid ${themeColor('border')}; font-size: 1.25rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: ${themeColor('text-secondary')}; }

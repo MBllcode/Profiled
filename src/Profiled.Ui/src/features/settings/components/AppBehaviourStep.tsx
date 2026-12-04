@@ -35,7 +35,7 @@ export function AppBehaviourStep({
   const { t } = useTranslation();
   return (
     <div className="wizard-copy">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('behaviour.appTitle')} description={t('behaviour.appDescription')} />
+      <PageHeader category="settings" eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('behaviour.appTitle')} description={t('behaviour.appDescription')} />
 
       {showLanguageSelector ? (
         <div className="language-panel">

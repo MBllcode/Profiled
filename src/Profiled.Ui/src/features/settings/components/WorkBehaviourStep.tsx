@@ -23,7 +23,7 @@ export function WorkBehaviourStep({
 
   return (
     <div className="wizard-copy">
-      <PageHeader eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('globalSection.workBehaviour')} description={t('behaviour.workDescription')} />
+      <PageHeader category="restore" eyebrow={`${t('setup.step')} ${stepNumber}`} title={t('globalSection.workBehaviour')} description={t('behaviour.workDescription')} />
       <div className="settings-category-list">
         <SettingsSection title={t('behaviour.launcher')}>
           <SettingRow icon="launcher" title={t('behaviour.closeLauncher')} description={t('behaviour.closeLauncherDescription')} checked={behaviour.closeLauncher} onChange={(value) => setBehaviour({ ...behaviour, closeLauncher: value })} />

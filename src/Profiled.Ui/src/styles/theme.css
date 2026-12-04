@@ -4,62 +4,147 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --gs-bg-root: #10141C;
-  --gs-bg-sidebar: #151D28;
-  --gs-surface: #1A2330;
-  --gs-surface-elevated: #222E3E;
-  --gs-surface-hover: color-mix(in srgb, var(--gs-surface-elevated) 90%, var(--gs-accent));
-  --gs-surface-inset: #121923;
-  --gs-surface-row: var(--gs-surface-elevated);
+  /* Retro Digital palette: ink and petrol surfaces, one copper accent, warm ivory text. */
+  --gs-bg-root: #09171E;
+  --gs-bg-sidebar: #10242C;
+  --gs-workspace: #0B1B23;
+  --gs-surface: #11252E;
+  --gs-surface-elevated: #1B3540;
+  --gs-surface-hover: #1F3B47;
+  --gs-surface-inset: #07151D;
+  --gs-surface-row: var(--gs-surface);
   --gs-rail: var(--gs-bg-sidebar);
-  --gs-card: linear-gradient(160deg, var(--gs-surface), color-mix(in srgb, var(--gs-surface) 78%, var(--gs-bg-root)));
-  --gs-heading: linear-gradient(180deg, var(--gs-surface-row), var(--gs-surface));
-  --gs-workspace: var(--gs-bg-root);
-  --gs-accent: #6098F5;
-  --gs-accent-highlight: var(--gs-accent);
-  --gs-accent-pressed: color-mix(in srgb, var(--gs-accent) 78%, var(--gs-bg-root));
-  --gs-accent-soft: color-mix(in srgb, var(--gs-accent) 19%, var(--gs-surface));
-  --gs-accent-border: var(--gs-accent);
-  --gs-accent-foreground: #080d15;
-  --gs-primary-shade: color-mix(in srgb, var(--gs-accent) 90%, var(--gs-bg-root));
-  --gs-primary-fill: linear-gradient(180deg in srgb, var(--gs-accent-highlight), var(--gs-primary-shade));
-  --gs-primary-hover-fill: linear-gradient(180deg in srgb, color-mix(in srgb, var(--gs-accent-highlight) 88%, white), var(--gs-accent));
-  --gs-surface-active: var(--gs-accent-soft);
-  --gs-selection: var(--gs-accent-soft);
-  --gs-selection-border: color-mix(in srgb, var(--gs-accent-border) 68%, var(--gs-border));
-  --gs-selection-hover: color-mix(in srgb, var(--gs-accent) 12%, var(--gs-accent-soft));
-  --gs-selection-pressed: color-mix(in srgb, var(--gs-accent) 22%, var(--gs-accent-soft));
-  --gs-focus: color-mix(in srgb, var(--gs-accent) 56%, var(--gs-text));
+  --gs-card: var(--gs-surface);
+  --gs-heading: var(--gs-surface);
+  --gs-accent: #A16A49;
+  --gs-accent-highlight: #B57A55;
+  --gs-accent-pressed: #70432E;
+  --gs-accent-soft: #3A2C27;
+  --gs-accent-border: #A16A49;
+  --gs-accent-foreground: #F6ECDC;
+  --gs-primary-foreground: #F6ECDC;
+  --gs-primary-shade: #3E1D12;
+  --gs-primary-fill: linear-gradient(180deg, #9E6747 0%, #8C5839 100%);
+  --gs-primary-hover-fill: linear-gradient(180deg, #A97151 0%, #966042 100%);
+  --gs-selected: linear-gradient(180deg, #7A4C36, #68412F);
+  --gs-selected-flat: #6E4431;
+  --gs-selected-hover: linear-gradient(180deg, #82533B, #6E4632);
+  --gs-selected-border: #4A281C;
+  --gs-surface-active: var(--gs-selected-flat);
+  --gs-selection: var(--gs-selected-flat);
+  --gs-selection-border: #B57A55;
+  --gs-selection-hover: #73473A;
+  --gs-selection-pressed: #5A362A;
+  --gs-focus: #E2BDA5;
   --gs-focus-outline: 2px solid var(--gs-focus);
-  --gs-display-grid: radial-gradient(circle, color-mix(in srgb, var(--gs-border-strong) 36%, transparent) 1px, transparent 1px) 0 0 / 12px 12px;
-  --gs-display-tile: linear-gradient(155deg, var(--gs-surface-hover), var(--gs-surface));
-  --gs-display-primary: linear-gradient(155deg, color-mix(in srgb, var(--gs-accent) 42%, var(--gs-surface)), var(--gs-accent-soft));
-  --gs-text: #EDF2FA;
-  --gs-text-secondary: #94A3B8;
-  --gs-text-muted: var(--gs-text-secondary);
-  --gs-divider: color-mix(in srgb, var(--gs-border) 75%, var(--gs-bg-root));
-  --gs-border: #2D394A;
-  --gs-border-strong: #40576e;
-  --gs-border-input: #4a627b;
-  --gs-border-check: #647d96;
-  --gs-success: #48b985;
-  --gs-warning: #d9a441;
-  --gs-danger: #d86c6c;
-  --gs-danger-text: #f0aaa8;
+  --gs-display-grid: radial-gradient(circle, rgb(113 157 170 / .19) .7px, transparent .9px) 0 0 / 18px 18px;
+  --gs-display-tile: linear-gradient(180deg, #1A2C36, #14232C);
+  --gs-display-primary: linear-gradient(180deg, #1E313B, #17272F);
+  --gs-text: #F1E5CD;
+  --gs-text-secondary: #ABBCC0;
+  --gs-text-muted: #82979F;
+  --gs-divider: #1A3039;
+  --gs-border: #2C454E;
+  --gs-border-strong: #49646C;
+  --gs-border-input: #344D56;
+  --gs-border-check: #49646C;
+  --gs-shadow-color: #030A0E;
+  --gs-success: #72A68C;
+  --gs-warning: #C99A5B;
+  --gs-danger: #C9705E;
+  --gs-danger-text: #DE8A6C;
   --gs-danger-soft: color-mix(in srgb, var(--gs-danger) 14%, var(--gs-surface-inset));
   --gs-danger-hover: color-mix(in srgb, var(--gs-danger) 23%, var(--gs-surface-inset));
   --gs-danger-pressed: color-mix(in srgb, var(--gs-danger) 32%, var(--gs-surface-inset));
   --gs-warning-soft: color-mix(in srgb, var(--gs-warning) 12%, var(--gs-surface-inset));
-  --gs-accent-text: var(--gs-accent-highlight);
-  --gs-radius-panel: 14px;
-  --gs-radius-inset: 10px;
-  --gs-radius-button: 9px;
-  --gs-radius-control: 7px;
+  --gs-accent-text: #D09A72;
+  /* Chamfered geometry: every corner is cut, not rounded (corner-shape: bevel below). */
+  --gs-radius-panel: 10px;
+  --gs-radius-inset: 6px;
+  --gs-radius-button: 6px;
+  --gs-radius-control: 6px;
   --gs-radius-tile: 6px;
-  --gs-radius-chip: 5px;
-  --gs-sidebar-icon: #A8B8CE;
-  --gs-sidebar-control: #1E2836;
-  --gs-font: "Geist Variable", Geist, "Segoe UI", sans-serif;
+  --gs-radius-chip: 3px;
+  --gs-sidebar-icon: #ABBCC0;
+  --gs-sidebar-control: var(--gs-surface);
+  /* Directional light from the top left: brighter top and left edges, darker bottom and right edges. */
+  --gs-edge-light: #4D626A;
+  --gs-edge-mid: #2E414A;
+  --gs-edge-dark: #060C11;
+  --gs-edge-highlight: rgb(239 228 208 / .09);
+  /* One continuous outline per part: a single border colour follows every chamfer without seams.
+     Light is carried by the face gradient (lighter at the top) and a short dark drop below. */
+  --gs-line: #344D56;
+  --gs-line-hover: #49646C;
+  --gs-line-quiet: #1F363F;
+  --gs-line-copper: #B57A55;
+  --gs-line-copper-hover: #C98C64;
+  --gs-control-rim: 0 0 0 transparent;
+  /* The lit top edge of a raised face: a background layer, so it follows every chamfer without seams. */
+  /* The lit top edge fades out before the corners, so it never ends in a notch where the chamfer begins. */
+  --gs-face-light: linear-gradient(90deg, transparent, rgb(241 229 205 / .075) 8px, rgb(241 229 205 / .075) calc(100% - 8px), transparent) 0 1px / 100% 1px no-repeat;
+  --gs-face-light-copper: linear-gradient(90deg, transparent, rgb(255 226 206 / .16) 8px, rgb(255 226 206 / .16) calc(100% - 8px), transparent) 0 1px / 100% 1px no-repeat;
+  --gs-control-shadow: 0 2px 0 var(--gs-shadow-color);
+  --gs-control-shadow-pressed: 0 1px 0 var(--gs-shadow-color);
+  --gs-control-press: translateY(1px);
+  /* Materials. Light falls from the top left. Every physical part is built the same way:
+     1. structural depth: a short dark drop under the part (outer box-shadow);
+     2. outer bevel: a rim gradient painted in the border box behind a transparent border, lit along the top edge and
+        dark along the bottom, with the sides between; as a background it follows every chamfer as one continuous line;
+     3. inner edge: a one-pixel dark ring just inside the rim (an unshifted inset shadow, so it follows the chamfers);
+     4. front face: a matte gradient in the padding box, with a faint lit line under the inner edge;
+     5. content above all of it. Recessed wells reverse the rim: dark at the top left, faint at the bottom right. */
+  --gs-face-raised: linear-gradient(180deg, #1E3742 0%, #182F39 100%);
+  --gs-face-raised-hover: linear-gradient(180deg, #24414C 0%, #1D3641 100%);
+  --gs-face-raised-pressed: linear-gradient(180deg, #132830, #162D36);
+  --gs-face-copper: var(--gs-primary-fill);
+  --gs-face-copper-hover: var(--gs-primary-hover-fill);
+  --gs-face-copper-pressed: linear-gradient(180deg, #7B4B32, #815036);
+  --gs-face-danger: linear-gradient(180deg, #362622 0%, #2D201D 100%);
+  --gs-face-danger-hover: linear-gradient(180deg, #412D28 0%, #362522 100%);
+  --gs-face-well: linear-gradient(180deg, #061219, #091920);
+  --gs-face-panel: linear-gradient(180deg, #12282F, #0F232B);
+  --gs-rim-raised: linear-gradient(180deg, #5A747C 0%, #3A555E 38%, #1F363F 72%, #0A161D 100%);
+  --gs-rim-raised-hover: linear-gradient(180deg, #6D8990 0%, #46636C 38%, #253F48 72%, #0C1A21 100%);
+  --gs-rim-copper: linear-gradient(180deg, #D8A57F 0%, #AE7551 38%, #7C4C33 72%, #3A2219 100%);
+  --gs-rim-copper-hover: linear-gradient(180deg, #E3B28C 0%, #BA805B 38%, #87553A 72%, #43281D 100%);
+  --gs-rim-danger: linear-gradient(180deg, #96604F 0%, #714437 38%, #4D2D25 72%, #21110E 100%);
+  --gs-rim-danger-hover: linear-gradient(180deg, #AA6F5C 0%, #804E40 38%, #57332A 72%, #24130F 100%);
+  --gs-rim-well: linear-gradient(180deg, #02080C 0%, #06121A 35%, #172B33 75%, #283F47 100%);
+  --gs-rim-panel: linear-gradient(180deg, #3B555E 0%, #29424B 35%, #1A303A 75%, #0B1820 100%);
+  --gs-inner-edge: rgb(3 10 14 / .62);
+  --gs-inner-edge-copper: rgb(56 28 17 / .6);
+  --gs-raised-fill: var(--gs-face-light) padding-box, var(--gs-face-raised) padding-box, var(--gs-rim-raised) border-box;
+  --gs-raised-fill-hover: var(--gs-face-light) padding-box, var(--gs-face-raised-hover) padding-box, var(--gs-rim-raised-hover) border-box;
+  --gs-raised-fill-pressed: var(--gs-face-raised-pressed) padding-box, var(--gs-rim-raised) border-box;
+  --gs-copper-fill: var(--gs-face-light-copper) padding-box, var(--gs-face-copper) padding-box, var(--gs-rim-copper) border-box;
+  --gs-copper-fill-hover: var(--gs-face-light-copper) padding-box, var(--gs-face-copper-hover) padding-box, var(--gs-rim-copper-hover) border-box;
+  --gs-copper-fill-pressed: var(--gs-face-copper-pressed) padding-box, var(--gs-rim-copper) border-box;
+  --gs-selected-fill: var(--gs-face-light-copper) padding-box, var(--gs-selected) padding-box, var(--gs-rim-copper) border-box;
+  --gs-selected-fill-hover: var(--gs-face-light-copper) padding-box, var(--gs-selected-hover) padding-box, var(--gs-rim-copper-hover) border-box;
+  --gs-danger-fill: var(--gs-face-light) padding-box, var(--gs-face-danger) padding-box, var(--gs-rim-danger) border-box;
+  --gs-danger-fill-hover: var(--gs-face-light) padding-box, var(--gs-face-danger-hover) padding-box, var(--gs-rim-danger-hover) border-box;
+  --gs-well-fill: var(--gs-face-well) padding-box, var(--gs-rim-well) border-box;
+  --gs-panel-fill: var(--gs-face-light) padding-box, var(--gs-face-panel) padding-box, var(--gs-rim-panel) border-box;
+  --gs-disabled-fill: linear-gradient(#12242C, #12242C) padding-box, linear-gradient(#22383F, #22383F) border-box;
+  --gs-raised-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 2px 0 var(--gs-shadow-color), 0 3px 4px -2px rgb(0 0 0 / .3);
+  --gs-raised-shadow-pressed: inset 0 0 0 1px var(--gs-inner-edge), 0 1px 0 var(--gs-shadow-color);
+  --gs-copper-shadow: inset 0 0 0 1px var(--gs-inner-edge-copper), 0 2px 0 #1E100A, 0 3px 4px -2px rgb(0 0 0 / .3);
+  --gs-copper-shadow-pressed: inset 0 0 0 1px var(--gs-inner-edge-copper), 0 1px 0 #1E100A;
+  --gs-panel-shadow: inset 0 0 0 1px rgb(3 10 14 / .45), 0 1px 0 var(--gs-shadow-color);
+  --gs-well-inner: inset 0 0 0 1px rgb(0 0 0 / .28);
+  /* One shared fine grain, a few percent strong, for the large matte surfaces (never on text or icons). */
+  --gs-grain: url("../assets/grain.png") 0 0 / 128px 128px repeat;
+  --gs-press-motion: 120ms;
+  /* Dialogs and menus are structural panels lifted off the page. */
+  --gs-dialog-fill: var(--gs-grain) padding-box, var(--gs-panel-fill);
+  --gs-dialog-lift: inset 0 0 0 1px rgb(3 10 14 / .45), var(--gs-shadow-dialog);
+  /* Recessed wells reverse the light: dark top and left, faint bottom and right. */
+  --gs-well-border: #04101A;
+  --gs-well-shadow: 0 1px 0 rgb(61 82 91 / .35);
+  --gs-font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  --gs-font-heading: "Chakra Petch", "Segoe UI", sans-serif;
+  --gs-font: "IBM Plex Sans Variable", "Segoe UI", sans-serif;
   --gs-type-heading: 26px;
   --gs-type-profile: 24px;
   --gs-type-label: 13px;
@@ -71,9 +156,9 @@
   --gs-row-height: 56px;
   --gs-control-height: 38px;
   --gs-footer-height: 68px;
-  --gs-shadow-panel: 0 2px 8px rgb(0 0 0 / .13);
-  --gs-shadow-dialog: 0 8px 26px rgb(0 0 0 / .28);
-  --gs-dialog-scrim: rgb(6 12 20 / .67);
+  --gs-shadow-panel: 0 1px 0 var(--gs-shadow-color);
+  --gs-shadow-dialog: 0 4px 0 var(--gs-shadow-color), 0 14px 32px rgb(8 15 21 / .45);
+  --gs-dialog-scrim: rgb(8 15 21 / .72);
   --bg-root: var(--gs-bg-root);
   --bg-sidebar: var(--gs-bg-sidebar);
   --bg-panel: var(--gs-surface);
@@ -89,6 +174,22 @@
   --text-muted: var(--gs-text-muted);
   --accent-strong: var(--gs-accent-text);
   --accent-soft: var(--gs-accent-text);
+}
+
+/* A precise chamfer: the corner is a straight cut, eased only at its two ends, so a 1px rim stays smooth at every
+   scale instead of stepping pixel by pixel. */
+*,
+*::before,
+*::after {
+  corner-shape: bevel;
+  corner-shape: superellipse(.2);
+}
+
+.display-settling-spinner,
+.pd-session-dot,
+.pd-running-badge::before,
+input[type="radio"] {
+  corner-shape: round;
 }
 
 html,
@@ -128,21 +229,24 @@ select option {
 }
 
 .setup-window {
-  grid-template-columns: clamp(210px, 19vw, 250px) minmax(0, 1fr);
+  /* Matches the dashboard sidebar, so the sidebar meets the title bar edge drawn by the window. */
+  grid-template-columns: var(--pd-sidebar-width, 256px) minmax(0, 1fr);
   background: transparent;
 }
 
 .setup-main {
-  background: transparent;
+  background: var(--gs-grain);
 }
 
 .brand-panel {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 28px 16px;
-  border-inline-end: 1px solid var(--gs-border);
-  background: var(--gs-rail);
+  padding: 12px 14px;
+  border-right: 1px solid #22404A;
+  border-radius: 0;
+  background: var(--gs-grain), linear-gradient(180deg, #11272F, #0F232B);
+  box-shadow: 1px 0 0 #07141A;
 }
 
 .dashboard-sidebar {
@@ -188,11 +292,13 @@ select option {
 }
 
 .step-button:enabled:hover {
-  background: var(--gs-surface-hover);
+  background: var(--gs-raised-fill-hover);
+  box-shadow: var(--gs-raised-shadow);
 }
 
 .step-button:enabled:active {
-  background: var(--gs-selection-pressed);
+  background: var(--gs-raised-fill-pressed);
+  box-shadow: var(--gs-raised-shadow-pressed);
 }
 
 .step-button:focus-visible {
@@ -205,9 +311,22 @@ select option {
   width: 28px;
   height: 28px;
   border-radius: var(--gs-radius-control);
-  background: var(--gs-surface-elevated);
+  border: 1px solid transparent;
+  background: var(--gs-well-fill);
   color: var(--gs-text-secondary);
-  font: 600 .75rem var(--font-technical);
+  font: 600 .75rem var(--gs-font-mono);
+  box-shadow: var(--gs-well-inner);
+}
+
+/* A section's Retro icon has its own framed key, so the marker drops its recessed well around it, also when the
+   step is complete or current (those states otherwise paint a well behind the marker and crop the artwork). */
+.step-marker.step-marker--art,
+.step-button.is-complete .step-marker.step-marker--art,
+.step-button[aria-current="step"] .step-marker.step-marker--art {
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .step-button.is-complete .step-marker {
@@ -216,22 +335,25 @@ select option {
 }
 
 .step-button[aria-current="step"] {
-  border-color: var(--gs-selection-border);
-  background: var(--gs-selection);
+  border-color: transparent;
+  background: var(--gs-selected-fill);
   font-weight: 600;
+  box-shadow: var(--gs-copper-shadow);
 }
 
 .step-button[aria-current="step"] .step-marker {
-  background: var(--gs-accent-highlight);
-  color: var(--gs-accent-foreground);
+  background: linear-gradient(rgb(40 18 10 / .35), rgb(40 18 10 / .35)) padding-box, var(--gs-rim-well) border-box;
+  color: var(--gs-text);
 }
 
 .step-button[aria-current="step"]:enabled:hover {
-  background: var(--gs-selection-hover);
+  background: var(--gs-selected-fill-hover);
+  box-shadow: var(--gs-copper-shadow);
 }
 
 .step-button[aria-current="step"]:enabled:active {
-  background: var(--gs-selection-pressed);
+  background: var(--gs-selected-fill);
+  box-shadow: var(--gs-copper-shadow-pressed);
 }
 
 .step-label {
@@ -250,6 +372,53 @@ select option {
 .wizard-copy {
   width: min(920px, 100%);
   gap: var(--space-4);
+}
+
+/* Editor pages are a size container: their settings lay out by the room the page really has. */
+.wizard-main .wizard-copy {
+  container-type: inline-size;
+  container-name: editor;
+}
+
+/* A wide editor sets its categories side by side, so short rows do not stretch across the whole page; each
+   column keeps a readable measure and the rows gain a little room. The categories flow in columns rather than grid
+   rows: each panel keeps its own height and the next one starts right under it, so a short category never leaves a
+   gap beside a tall neighbour. */
+@container editor (min-width: 940px) {
+  .settings-category-list {
+    display: block;
+    columns: auto 440px;
+    column-gap: 24px;
+  }
+
+  .settings-category-list > * {
+    break-inside: avoid;
+  }
+
+  /* Stronger than the categories' own zero margin, so stacked panels keep their gap. */
+  .settings-category-list > :not(:last-child) {
+    margin-bottom: 20px;
+  }
+
+  .wizard-copy .settings-category-list .setting-row {
+    min-height: 58px;
+    padding: 14px 18px;
+  }
+}
+
+@container editor (min-width: 1400px) {
+  .settings-category-list {
+    column-gap: 28px;
+  }
+
+  .settings-category-list > :not(:last-child) {
+    margin-bottom: 24px;
+  }
+
+  .wizard-copy .settings-category-list .setting-row {
+    min-height: 64px;
+    padding: 16px 20px;
+  }
 }
 
 .page-header {
@@ -288,9 +457,10 @@ select option {
 .page-header h2 {
   min-width: 0;
   color: var(--gs-text);
+  font-family: var(--gs-font-heading);
   font-size: var(--gs-type-heading);
-  font-weight: var(--gs-weight-semibold);
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: .01em;
 }
 
 .page-header-description {
@@ -353,10 +523,10 @@ select option {
   display: block;
   gap: 0;
   margin: 0;
-  border: 1px solid var(--gs-border);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-surface);
-  box-shadow: var(--gs-shadow-panel);
+  background: var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
 }
 
 .section-frame-heading {
@@ -388,14 +558,15 @@ select option {
   width: 100%;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--gs-border);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-surface);
-  box-shadow: var(--gs-shadow-panel);
+  background: var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
 }
 
 .settings-category .settings-group {
   border: 0;
+  background: transparent;
   border-radius: 0 0 calc(var(--gs-radius-panel) - 1px) calc(var(--gs-radius-panel) - 1px);
   box-shadow: none;
 }
@@ -412,7 +583,7 @@ select option {
 }
 
 .setting-row:hover:not(.is-disabled) {
-  background: var(--gs-surface-elevated);
+  background: rgb(31 59 71 / .55);
 }
 
 .setting-row:active:not(.is-disabled) {
@@ -455,15 +626,16 @@ select option {
 .setting-checkbox-visual {
   width: 18px;
   height: 18px;
-  border: 1px solid var(--gs-border-check);
+  border: 1px solid transparent;
   border-radius: 4px;
-  background: var(--gs-surface-inset);
+  background: var(--gs-face-well) padding-box, linear-gradient(160deg, #02080C, #3A555D) border-box;
+  box-shadow: var(--gs-well-inner);
 }
 
 .setting-checkbox-native:checked + .setting-checkbox-visual {
-  border-color: var(--gs-accent-text);
-  background: var(--gs-accent);
-  box-shadow: none;
+  border-color: transparent;
+  background: var(--gs-face-copper) padding-box, var(--gs-rim-copper) border-box;
+  box-shadow: 0 1px 0 var(--gs-shadow-color);
 }
 
 .setting-checkbox-native:disabled + .setting-checkbox-visual {
@@ -507,21 +679,32 @@ select,
 .file-picker-search input,
 .hotkey-field-input-wrap {
   min-height: var(--gs-control-height);
-  border: 1px solid var(--gs-border-input);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-control);
-  background-color: var(--gs-surface-inset);
+  background: var(--gs-well-fill);
   color: var(--gs-text);
-  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+  box-shadow: var(--gs-well-inner), var(--gs-well-shadow);
 }
 
-:is(select, .text-input, .field-grid input:not(.hotkey-input), .file-picker-search input):hover:enabled,
-.hotkey-field-input-wrap:hover {
+/* A native select keeps its arrow: the well is drawn under it as colour and a single outline. */
+select {
+  border-color: var(--gs-border-input);
+  background: var(--gs-surface-inset);
+}
+
+select:hover:enabled {
   border-color: var(--gs-border-check);
+}
+
+:is(.text-input, .field-grid input:not(.hotkey-input), .file-picker-search input):hover:enabled,
+.hotkey-field-input-wrap:hover {
+  background: var(--gs-face-well) padding-box, linear-gradient(160deg, #04101A, #2F4A53) border-box;
 }
 
 :is(select, .text-input, .field-grid input:not(.hotkey-input), .file-picker-search input):focus,
 .hotkey-field-input-wrap:focus-within {
   border-color: var(--gs-accent-text);
+  background: var(--gs-surface-inset);
 }
 
 .hotkey-field-input-wrap:has(.hotkey-input:focus-visible) {
@@ -579,80 +762,94 @@ select,
   color: var(--gs-text-secondary);
 }
 
+/* Physical buttons: one construction for every action (see the materials above). Pressing moves the face down
+   onto its shadow; transforms keep the layout still. */
 .primary-button,
-.secondary-button {
+.secondary-button,
+.danger-button {
   min-height: var(--gs-control-height);
   padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-button);
+  background: var(--gs-raised-fill);
+  color: var(--gs-text);
   font-size: 0.83rem;
   font-weight: var(--gs-weight-semibold);
   letter-spacing: 0.01em;
   text-transform: none;
-}
-
-.secondary-button {
-  border-color: var(--gs-border);
-  background: var(--gs-surface-elevated);
-  color: var(--gs-text);
+  box-shadow: var(--gs-raised-shadow);
+  transition: box-shadow var(--gs-press-motion) var(--ease-standard), transform var(--gs-press-motion) var(--ease-standard),
+    color var(--gs-press-motion) var(--ease-standard);
 }
 
 .secondary-button:hover:not(:disabled) {
-  border-color: var(--gs-border-strong);
-  background: var(--gs-surface-hover);
+  border-color: transparent;
+  background: var(--gs-raised-fill-hover);
   color: var(--gs-text);
 }
 
 .primary-button {
-  border-color: var(--gs-accent-border);
-  background: var(--gs-primary-fill);
-  color: var(--gs-accent-foreground);
-  box-shadow: none;
+  background: var(--gs-copper-fill);
+  color: var(--gs-primary-foreground);
+  box-shadow: var(--gs-copper-shadow);
+  text-shadow: 0 1px 0 rgb(48 22 12 / .45);
 }
 
 .primary-button:hover:not(:disabled) {
-  border-color: var(--gs-accent-highlight);
-  background: var(--gs-primary-hover-fill);
-  color: var(--gs-accent-foreground);
+  border-color: transparent;
+  background: var(--gs-copper-fill-hover);
+  color: var(--gs-primary-foreground);
+}
+
+:is(.primary-button, .secondary-button, .danger-button):active:not(:disabled) {
+  transform: var(--gs-control-press);
+  box-shadow: var(--gs-raised-shadow-pressed);
 }
 
 .primary-button:active:not(:disabled) {
-  border-color: var(--gs-accent-border);
-  background: var(--gs-accent-pressed);
-  color: white;
-}
-
-.primary-button:disabled {
-  border-color: var(--gs-border);
-  background: var(--gs-surface-elevated);
-  color: var(--gs-text-muted);
+  background: var(--gs-copper-fill-pressed);
+  box-shadow: var(--gs-copper-shadow-pressed);
 }
 
 .secondary-button:active:not(:disabled) {
-  border-color: var(--gs-selection-border);
-  background: var(--gs-surface-active);
+  border-color: transparent;
+  background: var(--gs-raised-fill-pressed);
+}
+
+:is(.primary-button, .secondary-button, .danger-button):disabled {
+  border-color: transparent;
+  background: var(--gs-disabled-fill);
+  color: var(--gs-text-muted);
+  text-shadow: none;
+  box-shadow: 0 1px 0 var(--gs-shadow-color);
+}
+
+.secondary-button[aria-pressed="true"],
+.secondary-button[aria-selected="true"] {
+  border-color: transparent;
+  background: var(--gs-selected-fill);
+  box-shadow: var(--gs-copper-shadow);
 }
 
 .danger-button {
-  border-color: color-mix(in srgb, var(--gs-danger) 52%, var(--gs-border));
-  background: var(--gs-danger-soft);
+  background: var(--gs-danger-fill);
   color: var(--gs-danger-text);
-  box-shadow: none;
 }
 
 .danger-button:hover:not(:disabled) {
-  border-color: var(--gs-danger);
-  background: var(--gs-danger-hover);
-  color: var(--gs-danger-text);
+  border-color: transparent;
+  background: var(--gs-danger-fill-hover);
+  color: #ECA084;
 }
 
 .danger-button:active:not(:disabled) {
-  background: var(--gs-danger-pressed);
+  background: var(--gs-face-danger) padding-box, var(--gs-rim-danger) border-box;
 }
 
-.danger-button:disabled {
-  border-color: var(--gs-border);
-  background: var(--gs-surface-elevated);
-  color: var(--gs-text-muted);
+@media (prefers-reduced-motion: reduce) {
+  :is(.primary-button, .secondary-button, .danger-button) {
+    transition: none;
+  }
 }
 
 .dashboard-page {
@@ -1051,9 +1248,9 @@ select,
 
 .dialog-panel {
   border-radius: var(--gs-radius-panel);
-  border-color: var(--gs-border-strong);
-  background: var(--gs-card);
-  box-shadow: var(--gs-shadow-dialog);
+  border-color: transparent;
+  background: var(--gs-dialog-fill);
+  box-shadow: var(--gs-dialog-lift);
 }
 
 .ui-icon {
@@ -1069,10 +1266,6 @@ select,
 }
 
 @media (max-width: 980px) {
-  .setup-window {
-    grid-template-columns: 218px minmax(0, 1fr);
-  }
-
   .language-panel {
     grid-template-columns: 32px minmax(120px, 1fr) minmax(190px, 320px);
   }
@@ -1256,11 +1449,11 @@ select,
   margin: auto;
   padding: 16px;
   overflow: auto;
-  border: 1px solid var(--gs-border-strong);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-surface);
+  background: var(--gs-dialog-fill);
   color: var(--gs-text);
-  box-shadow: var(--gs-shadow-dialog);
+  box-shadow: var(--gs-dialog-lift);
 }
 
 .about-dialog::backdrop { background: var(--gs-dialog-scrim); }
@@ -1309,7 +1502,7 @@ select,
   text-align: center;
 }
 
-.about-dialog-identity img { object-fit: contain; margin-bottom: 4px; }
+.about-dialog-identity .app-icon { margin-bottom: 4px; }
 .about-dialog-identity p { margin: 0; }
 .about-dialog-name { font-size: 1.5rem; font-weight: var(--gs-weight-semibold); }
 .about-dialog-tagline { color: var(--gs-text-secondary); font-size: .875rem; }
@@ -1356,11 +1549,11 @@ select,
   height: min(720px, calc(100vh - 48px));
   margin: auto;
   padding: var(--space-6);
-  border: 1px solid var(--gs-border-strong);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-card);
+  background: var(--gs-dialog-fill);
   color: var(--gs-text);
-  box-shadow: var(--gs-shadow-dialog);
+  box-shadow: var(--gs-dialog-lift);
 }
 
 .license-dialog[open] { display: flex; flex-direction: column; gap: 16px; }

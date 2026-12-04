@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AppIcon, type AppIconName } from './AppIcon';
 
 export type UiIconName =
   | 'globe'
@@ -36,7 +37,9 @@ export type UiIconName =
   | 'windowMinimize'
   | 'foreground'
   | 'chevronDown'
-  | 'chevronRight';
+  | 'chevronRight'
+  | 'pencil'
+  | 'search';
 
 const iconPaths: Record<UiIconName, ReactNode> = {
   globe: <><circle cx="12" cy="12" r="8.4" /><path d="M3.9 12h16.2M12 3.6c2.1 2.2 3.1 5 3.1 8.4S14.1 18.2 12 20.4M12 3.6c-2.1 2.2-3.1 5-3.1 8.4s1 6.2 3.1 8.4" /></>,
@@ -74,7 +77,9 @@ const iconPaths: Record<UiIconName, ReactNode> = {
   close: <path d="m6 6 12 12M18 6 6 18" />,
   externalLink: <path d="M11 5h8v8M19 5l-9 9M19 15v4H5V5h4" />,
   windowMinimize: <><rect x="3.3" y="4.2" width="17.4" height="15.6" rx="1.3" /><path d="M3.8 8.3h16.4M8 16h8" /></>,
-  foreground: <><rect x="3.5" y="7" width="13.5" height="13" rx="1.2" /><rect x="7" y="3.8" width="13.5" height="13" rx="1.2" /><path d="M9.8 8.3h7.8" /></>
+  foreground: <><rect x="3.5" y="7" width="13.5" height="13" rx="1.2" /><rect x="7" y="3.8" width="13.5" height="13" rx="1.2" /><path d="M9.8 8.3h7.8" /></>,
+  pencil: <><path d="M15.4 4.6a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L15.4 4.6Z" /><path d="m13.8 6.2 3 3" /></>,
+  search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4.5 4.5" /></>
 };
 
 export function UiIcon({ name, size = 20, className }: { name: UiIconName; size?: number; className?: string }) {
@@ -89,13 +94,13 @@ export function IconBadge({ name, size = 18, className = '' }: { name: UiIconNam
   return <span className={`icon-badge ${className}`.trim()}><UiIcon name={name} size={size} /></span>;
 }
 
-export function PageHeader({ eyebrow, title, description, icon }: { eyebrow?: string; title: string; description?: string; icon?: UiIconName }) {
+/** A page title. An editor names its category with the matching Retro icon, which takes the place of the accent bar. */
+export function PageHeader({ eyebrow, title, description, category, iconSize = 30 }: { eyebrow?: string; title: string; description?: string; category?: AppIconName; iconSize?: number }) {
   return (
     <header className="page-header">
       {eyebrow ? <p className="eyebrow page-header-eyebrow">{eyebrow}</p> : null}
       <div className="page-header-title-row">
-        <span className="page-header-accent" aria-hidden="true" />
-        {icon ? <UiIcon name={icon} size={24} className="page-header-icon" /> : null}
+        {category ? <AppIcon name={category} size={iconSize} className="page-header-icon" /> : <span className="page-header-accent" aria-hidden="true" />}
         <h2>{title}</h2>
       </div>
       {description ? <p className="page-header-description">{description}</p> : null}
