@@ -4,7 +4,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Profiled"
-        Icon="Assets/profiled-window.ico"
+        Icon="Assets/profiled.ico"
         WindowStartupLocation="CenterScreen"
         Height="900"
         MinHeight="720"
@@ -12,74 +12,264 @@
         Width="1260"
         Background="Transparent">
     <Window.Resources>
-        <SolidColorBrush x:Key="AppSurface" Color="#10141C" />
-        <SolidColorBrush x:Key="AppText" Color="#EDF2FA" />
-        <SolidColorBrush x:Key="AppTextSecondary" Color="#94A3B8" />
-        <SolidColorBrush x:Key="AppControlSurface" Color="#222E3E" />
-        <SolidColorBrush x:Key="AppAccent" Color="#6098F5" />
+        <SolidColorBrush x:Key="AppSurface" Color="#0B1B23" />
+        <SolidColorBrush x:Key="AppText" Color="#F1E5CD" />
+        <SolidColorBrush x:Key="AppTextSecondary" Color="#ABBCC0" />
+        <SolidColorBrush x:Key="AppControlSurface" Color="#1B3540" />
+        <SolidColorBrush x:Key="AppAccent" Color="#A16A49" />
+        <!-- The resize frame around the web content continues the sidebar on the left and the workspace on the right. -->
+        <SolidColorBrush x:Key="CaptionSidebar" Color="#10242C" />
+        <SolidColorBrush x:Key="CaptionWorkspace" Color="#0B1B23" />
+        <!-- The title bar is its own matte surface, one step lighter than the workspace, closed by a thin line. -->
+        <LinearGradientBrush x:Key="TitleBarSurface" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#17313A" Offset="0" />
+            <GradientStop Color="#132A32" Offset="1" />
+        </LinearGradientBrush>
+        <!-- The same fine grain as the web surfaces, tiled at its own pixel size. -->
+        <ImageBrush x:Key="SurfaceGrain" ImageSource="Assets/grain.png" TileMode="Tile" Stretch="None"
+                    Viewport="0,0,128,128" ViewportUnits="Absolute" />
+        <SolidColorBrush x:Key="TitleBarLine" Color="#2A444D" />
+        <SolidColorBrush x:Key="FocusRing" Color="#E2BDA5" />
+        <!-- A plate with its four corners cut at 45 degrees; the window keys stretch it to their own size. -->
+        <Geometry x:Key="ChamferPlate">M5,0 L39,0 44,5 44,29 39,34 5,34 0,29 0,5 Z</Geometry>
+        <Geometry x:Key="ChamferSquare">M4,0 L26,0 30,4 30,26 26,30 4,30 0,26 0,4 Z</Geometry>
+        <!-- Window keys are physical plates, built like the web buttons: a short dark drop, a rim lit at the top left
+             and dark at the bottom right, a dark inner edge and a matte face. Pressing moves the plate onto its drop. -->
+        <LinearGradientBrush x:Key="KeyRim" StartPoint="0,0" EndPoint="0.35,1">
+            <GradientStop Color="#6E888F" Offset="0" />
+            <GradientStop Color="#45616A" Offset="0.3" />
+            <GradientStop Color="#213A43" Offset="0.7" />
+            <GradientStop Color="#08141B" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="KeyRimHover" StartPoint="0,0" EndPoint="0.35,1">
+            <GradientStop Color="#84A0A6" Offset="0" />
+            <GradientStop Color="#52707A" Offset="0.3" />
+            <GradientStop Color="#284550" Offset="0.7" />
+            <GradientStop Color="#0A1820" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="KeyFace" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#203944" Offset="0" />
+            <GradientStop Color="#172E38" Offset="0.52" />
+            <GradientStop Color="#10252E" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="KeyFaceHover" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#26434F" Offset="0" />
+            <GradientStop Color="#1C3641" Offset="0.52" />
+            <GradientStop Color="#142B35" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="KeyFacePressed" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#11252E" Offset="0" />
+            <GradientStop Color="#132A33" Offset="1" />
+        </LinearGradientBrush>
+        <!-- Close keeps a muted copper red, never the bright system red. -->
+        <LinearGradientBrush x:Key="CloseRim" StartPoint="0,0" EndPoint="0.35,1">
+            <GradientStop Color="#D08A70" Offset="0" />
+            <GradientStop Color="#A35A45" Offset="0.3" />
+            <GradientStop Color="#6A3023" Offset="0.7" />
+            <GradientStop Color="#2A100A" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="CloseRimHover" StartPoint="0,0" EndPoint="0.35,1">
+            <GradientStop Color="#E29C80" Offset="0" />
+            <GradientStop Color="#B5664F" Offset="0.3" />
+            <GradientStop Color="#78382A" Offset="0.7" />
+            <GradientStop Color="#30130C" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="CloseFace" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#8C4532" Offset="0" />
+            <GradientStop Color="#773827" Offset="0.55" />
+            <GradientStop Color="#622D1F" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="CloseFaceHover" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#9C4F3A" Offset="0" />
+            <GradientStop Color="#85412E" Offset="0.55" />
+            <GradientStop Color="#6E3324" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="CloseFacePressed" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#663022" Offset="0" />
+            <GradientStop Color="#6C3325" Offset="1" />
+        </LinearGradientBrush>
+        <Style x:Key="CaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="6,0,0,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Foreground" Value="{StaticResource AppText}" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Path Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="#030A0E" Margin="0,3,0,-3" />
+                            <Grid x:Name="Plate">
+                                <Path x:Name="Rim" Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="{StaticResource KeyRim}" />
+                                <Path Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="#A0030A0E" Margin="1" />
+                                <Path x:Name="Face" Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="{StaticResource KeyFace}" Margin="2" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Rim" Property="Fill" Value="{StaticResource KeyRimHover}" />
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource KeyFaceHover}" />
+                            </Trigger>
+                            <!-- The maximize button is hit-tested as HTMAXBUTTON, so the window code sets Tag for its states. -->
+                            <Trigger Property="Tag" Value="hover">
+                                <Setter TargetName="Rim" Property="Fill" Value="{StaticResource KeyRimHover}" />
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource KeyFaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource KeyFacePressed}" />
+                                <Setter TargetName="Plate" Property="Margin" Value="0,2,0,-2" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="pressed">
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource KeyFacePressed}" />
+                                <Setter TargetName="Plate" Property="Margin" Value="0,2,0,-2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CaptionCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource CaptionButtonStyle}">
+            <Setter Property="Foreground" Value="#F8E2D6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Path Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="#1E0C07" Margin="0,3,0,-3" />
+                            <Grid x:Name="Plate">
+                                <Path x:Name="Rim" Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="{StaticResource CloseRim}" />
+                                <Path Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="#99381C11" Margin="1" />
+                                <Path x:Name="Face" Data="{StaticResource ChamferPlate}" Stretch="Fill" Fill="{StaticResource CloseFace}" Margin="2" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Rim" Property="Fill" Value="{StaticResource CloseRimHover}" />
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource CloseFaceHover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Fill" Value="{StaticResource CloseFacePressed}" />
+                                <Setter TargetName="Plate" Property="Margin" Value="0,2,0,-2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- The brand is the About key: a chamfered plate (its outline set in code, OnAboutButtonSizeChanged) appears
+             under the icon and name on hover and focus, and the bar looks as before when it rests. -->
+        <Style x:Key="CaptionBrandButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="6,0,10,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="FocusVisualStyle">
+                <Setter.Value>
+                    <Style TargetType="Control">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Control">
+                                    <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{StaticResource FocusRing}"
+                                          StrokeThickness="2" IsHitTestVisible="False" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Path x:Name="Plate" Data="{TemplateBinding Tag}" Fill="Transparent" StrokeThickness="1" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Plate" Property="Fill" Value="{StaticResource KeyFace}" />
+                                <Setter TargetName="Plate" Property="Stroke" Value="{StaticResource KeyRim}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Plate" Property="Fill" Value="{StaticResource KeyFacePressed}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
-    <Border x:Name="FrameInsets">
+    <Border x:Name="FrameInsets" Background="{StaticResource CaptionWorkspace}">
       <Grid KeyboardNavigation.TabNavigation="Cycle">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid x:Name="CaptionStrip" UseLayoutRounding="True">
-            <StackPanel Orientation="Horizontal" Margin="8,0,0,0"
-                        HorizontalAlignment="Left" VerticalAlignment="Center">
-                <StackPanel.RenderTransform>
-                    <TranslateTransform Y="-2" />
-                </StackPanel.RenderTransform>
-                <Image x:Name="CaptionIcon" Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
-                       Width="16" Height="16" VerticalAlignment="Center" />
-                <TextBlock x:Name="CaptionTitle" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                           Margin="4,0,0,0" FontFamily="./Assets/#Geist" FontSize="12"
-                           Foreground="{StaticResource AppText}" VerticalAlignment="Center" />
-                <Button x:Name="AboutButton" Click="OnAboutClick"
-                        shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                        AutomationProperties.AutomationId="AboutButton"
-                        IsEnabled="False" Width="24" Height="20" Margin="4,0,0,0"
-                        VerticalAlignment="Center" Foreground="{StaticResource AppTextSecondary}">
-                    <Button.FocusVisualStyle>
-                        <Style TargetType="Control">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Control">
-                                        <Border CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource AppAccent}"
-                                                SnapsToDevicePixels="True" IsHitTestVisible="False" />
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.FocusVisualStyle>
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="ButtonSurface" Background="Transparent" CornerRadius="5">
-                                <Viewbox Width="16" Height="16"
-                                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                                         IsHitTestVisible="False">
-                                    <Grid Width="16" Height="16">
-                                        <Ellipse Margin="1" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.25" />
-                                        <Path Stroke="{TemplateBinding Foreground}" StrokeThickness="1.25"
-                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                              Data="M 8,7.4 L 8,11 M 8,5 L 8,5.1" />
-                                    </Grid>
-                                </Viewbox>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource AppControlSurface}" />
-                                    <Setter Property="Foreground" Value="{StaticResource AppText}" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="ButtonSurface" Property="Background" Value="#314867" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
+        <Border x:Name="TitleBar" Background="{StaticResource TitleBarSurface}" BorderBrush="{StaticResource TitleBarLine}"
+                BorderThickness="0,0,0,1" SnapsToDevicePixels="True" UseLayoutRounding="True">
+        <Grid x:Name="CaptionStrip" ClipToBounds="True">
+            <Rectangle Fill="{StaticResource SurfaceGrain}" IsHitTestVisible="False" />
+            <!-- The brand sits on the left of the title bar, aligned with the sidebar content below. It is also the
+                 About key; until the web UI names it, the key stays disabled and the brand simply shows. -->
+            <Button x:Name="AboutButton" Style="{StaticResource CaptionBrandButtonStyle}" Click="OnAboutClick"
+                    SizeChanged="OnAboutButtonSizeChanged" AutomationProperties.AutomationId="AboutButton" IsEnabled="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Center">
+            <StackPanel x:Name="CaptionBrand" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- The application icon, as in the taskbar. Its artwork fills nearly the whole square, so 28 DIP sits
+                     optically level with the 17 DIP name; the 64 px source stays sharp up to 200% scaling. -->
+                <Image Source="Assets/profiled-64.png" Width="28" Height="28" VerticalAlignment="Center"
+                       Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- "Profiled" as outlines of Chakra Petch Bold, the heading face of the web UI. The name has no
+                     descenders, so the ink box is the cap height and centres on the bar as it is. -->
+                <Path Height="17" Margin="11,0,0,0" VerticalAlignment="Center" Stretch="Uniform"
+                      Fill="{StaticResource AppText}" Data="{StaticResource BrandWordmark}" />
+            </StackPanel>
+            </Button>
+            <!-- Status notices of the web UI (saved, profile ended, errors) sit in the middle of the bar on a small
+                 recessed plate with a tone mark. They never take pointer input, so the bar still drags the window. -->
+            <Grid x:Name="TitleNotice" HorizontalAlignment="Center" VerticalAlignment="Center" Height="30" MaxWidth="460"
+                  IsHitTestVisible="False" Opacity="0" Visibility="Collapsed" SizeChanged="OnTitleNoticeSizeChanged">
+                <!-- A canvas has no size of its own, so the plate follows the text instead of pushing the notice wider. -->
+                <Canvas>
+                <Polygon x:Name="TitleNoticePlate" Fill="#0B1C24" StrokeThickness="1">
+                    <Polygon.Stroke>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#04101A" Offset="0" />
+                            <GradientStop Color="#1C333B" Offset="0.6" />
+                            <GradientStop Color="#34505A" Offset="1" />
+                        </LinearGradientBrush>
+                    </Polygon.Stroke>
+                </Polygon>
+                </Canvas>
+                <StackPanel Orientation="Horizontal" Margin="13,0,16,0" VerticalAlignment="Center">
+                    <Polygon x:Name="TitleNoticeMark" Points="2,0 5,0 7,2 7,5 5,7 2,7 0,5 0,2" Fill="#D09A72"
+                             VerticalAlignment="Center" />
+                    <TextBlock x:Name="TitleNoticeText" Margin="9,0,0,1" Foreground="#F1E5CD" FontFamily="Segoe UI"
+                               FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="CaptionKeys" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButtonStyle}" Click="OnMinimizeClick"
+                        AutomationProperties.AutomationId="MinimizeButton" AutomationProperties.Name="Minimize">
+                    <TextBlock Text="&#xE921;" />
+                </Button>
+                <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButtonStyle}" Click="OnMaximizeClick"
+                        AutomationProperties.AutomationId="MaximizeButton" AutomationProperties.Name="Maximize">
+                    <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" />
+                </Button>
+                <Button x:Name="CloseButton" Style="{StaticResource CaptionCloseButtonStyle}" Click="OnCloseClick"
+                        AutomationProperties.AutomationId="CloseButton" AutomationProperties.Name="Close">
+                    <TextBlock Text="&#xE8BB;" />
                 </Button>
             </StackPanel>
         </Grid>
+        </Border>
         <Border x:Name="Workspace" Background="{StaticResource AppSurface}" Grid.Row="1">
             <wv2:WebView2 x:Name="WebView" />
         </Border>

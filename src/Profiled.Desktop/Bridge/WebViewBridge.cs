@@ -106,6 +106,8 @@ public sealed class WebViewBridge
     public event EventHandler<bool>? HotkeyCaptureStateChanged;
     public event EventHandler<string>? AboutLabelChanged;
     public event EventHandler? AboutClosed;
+    /// <summary>The web UI's current status notice (text and tone), shown in the middle of the window title bar.</summary>
+    public event EventHandler<TitleNotice>? TitleNoticeChanged;
 
     public void ShowAbout()
     {
@@ -375,6 +377,13 @@ public sealed class WebViewBridge
                 if (!string.IsNullOrWhiteSpace(label)) AboutLabelChanged?.Invoke(this, label);
                 return Task.FromResult<object>(true);
             },
+            ["setTitleNotice"] = payload =>
+            {
+                var text = WebViewPayloadReader.ReadOptionalString(payload, "text") ?? string.Empty;
+                var tone = WebViewPayloadReader.ReadOptionalString(payload, "tone") ?? "info";
+                TitleNoticeChanged?.Invoke(this, new TitleNotice(text.Trim(), tone));
+                return Task.FromResult<object>(true);
+            },
             ["closeAbout"] = _ =>
             {
                 AboutClosed?.Invoke(this, EventArgs.Empty);
@@ -499,6 +508,7 @@ public sealed class WebViewBridge
             settings.Display.KnownPhysicalDisplays = persistedSettings.Display.KnownPhysicalDisplays;
         }
 
+        ProfileEditStamps.Apply(persistedSettings, settings, DateTimeOffset.Now);
         LogGamingProfileTopologies(settings);
         await SaveAndApplySettingsAsync(settings);
         var savedSettings = await _settingsService.LoadAsync();
@@ -616,3 +626,6 @@ public sealed class WebViewBridge
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 }
+
+/// <summary>A status notice from the web UI. Tone is "info", "progress" or "error"; empty text clears the notice.</summary>
+public sealed record TitleNotice(string Text, string Tone);

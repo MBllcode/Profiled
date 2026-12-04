@@ -21,7 +21,22 @@ public partial class MainWindow : Window
 {
     private const int WmDpiChanged = 0x02E0;
     private const int WmNcHitTest = 0x0084;
-    private const int HtSysMenu = 3;
+    private const int HtMaxButton = 9;
+    private const int WmNcMouseMove = 0x00A0;
+    private const int WmNcLButtonDown = 0x00A1;
+    private const int WmNcLButtonUp = 0x00A2;
+    private const int WmNcMouseLeave = 0x02A2;
+    // The title bar is a full band of its own: tall enough for the brand and the 34 DIP window keys with their drop.
+    private const double CaptionHeightDip = 48;
+    // Matches --pd-sidebar-width in the dashboard, so the caption continues the sidebar.
+    private const double SidebarWidthDip = 256;
+    // The web UI is laid out for about 1440 x 880 DIP. A larger window scales the content up in 5% steps, by the
+    // smaller of its two ratios so a wide but short window keeps its proportions; a smaller one is never shrunk.
+    private const double ComfortWidthDip = 1440;
+    private const double ComfortHeightDip = 880;
+    private const double MaxContentZoom = 1.3;
+    private double _contentZoom = 1;
+    private bool _restoreAboutKeyboardFocus;
     private const int WmSetIcon = 0x0080;
     private const int IconBig = 1;
     private readonly ILogger<MainWindow> _logger;
@@ -30,7 +45,9 @@ public partial class MainWindow : Window
     private readonly IWindowPlacementService _windowPlacementService;
     private readonly WindowChrome _windowChrome = new()
     {
-        UseAeroCaptionButtons = true,
+        // Profiled draws its own caption buttons; the maximize button still reports
+        // HTMAXBUTTON so Windows 11 shows snap layouts over it.
+        UseAeroCaptionButtons = false,
         NonClientFrameEdges = NonClientFrameEdges.Left | NonClientFrameEdges.Right | NonClientFrameEdges.Bottom,
     };
     private bool _presentationPrepared;
@@ -38,7 +55,6 @@ public partial class MainWindow : Window
     private HwndSource? _hwndSource;
     private System.Drawing.Icon? _taskbarIcon;
     private bool _layoutLogScheduled;
-    private bool _restoreAboutKeyboardFocus;
 
     public MainWindow(
         ILogger<MainWindow> logger,
@@ -51,14 +67,114 @@ public partial class MainWindow : Window
         _settingsService = settingsService;
         _windowPlacementService = windowPlacementService;
         InitializeComponent();
-        _webViewBridge.AboutLabelChanged += OnAboutLabelChanged;
-        _webViewBridge.AboutClosed += OnAboutClosed;
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         ContentRendered += OnContentRendered;
         StateChanged += OnStateChanged;
+        Workspace.SizeChanged += (_, _) => UpdateContentZoom();
         Closing += OnClosing;
         Closed += OnClosed;
+        _webViewBridge.AboutLabelChanged += OnAboutLabelChanged;
+        _webViewBridge.AboutClosed += OnAboutClosed;
+        _webViewBridge.TitleNoticeChanged += OnTitleNoticeChanged;
+        _titleNoticeTimer.Tick += (_, _) => HideTitleNotice();
+    }
+
+    // Informational notices fade on their own; progress stays until the work ends and errors until the UI clears them.
+    private static readonly TimeSpan TitleNoticeInfoDuration = TimeSpan.FromSeconds(4);
+    private readonly System.Windows.Threading.DispatcherTimer _titleNoticeTimer = new();
+
+    private void OnTitleNoticeChanged(object? sender, TitleNotice notice)
+    {
+        _titleNoticeTimer.Stop();
+        if (string.IsNullOrEmpty(notice.Text))
+        {
+            HideTitleNotice();
+            return;
+        }
+
+        var (mark, text) = notice.Tone switch
+        {
+            "error" => (System.Windows.Media.Color.FromRgb(0xDE, 0x8A, 0x6C), System.Windows.Media.Color.FromRgb(0xF0, 0xC4, 0xB2)),
+            "progress" => (System.Windows.Media.Color.FromRgb(0x72, 0xA6, 0x8C), System.Windows.Media.Color.FromRgb(0xF1, 0xE5, 0xCD)),
+            _ => (System.Windows.Media.Color.FromRgb(0xD0, 0x9A, 0x72), System.Windows.Media.Color.FromRgb(0xF1, 0xE5, 0xCD)),
+        };
+        TitleNoticeMark.Fill = new SolidColorBrush(mark);
+        TitleNoticeText.Foreground = new SolidColorBrush(text);
+        TitleNoticeText.Text = notice.Text;
+        TitleNotice.ToolTip = notice.Text;
+        TitleNotice.Visibility = Visibility.Visible;
+        TitleNotice.BeginAnimation(OpacityProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(1, TimeSpan.FromMilliseconds(140)));
+        if (notice.Tone == "info")
+        {
+            _titleNoticeTimer.Interval = TitleNoticeInfoDuration;
+            _titleNoticeTimer.Start();
+        }
+    }
+
+    private void HideTitleNotice()
+    {
+        _titleNoticeTimer.Stop();
+        if (TitleNotice.Visibility != Visibility.Visible) return;
+        var fade = new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(200));
+        fade.Completed += (_, _) =>
+        {
+            if (TitleNotice.Opacity == 0) TitleNotice.Visibility = Visibility.Collapsed;
+        };
+        TitleNotice.BeginAnimation(OpacityProperty, fade);
+    }
+
+    // The plate is a chamfered polygon sized to its text, so the cut stays 5 DIP whatever the notice length.
+    private void OnTitleNoticeSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        const double cut = 5;
+        var width = Math.Max(2 * cut + 1, e.NewSize.Width - 1);
+        var height = Math.Max(2 * cut + 1, e.NewSize.Height - 1);
+        TitleNoticePlate.Points = new PointCollection
+        {
+            new(cut + .5, .5), new(width - cut + .5, .5), new(width + .5, cut + .5), new(width + .5, height - cut + .5),
+            new(width - cut + .5, height + .5), new(cut + .5, height + .5), new(.5, height - cut + .5), new(.5, cut + .5),
+        };
+    }
+
+    // The web UI names the About key in the current language; until it does, the key stays disabled.
+    private void OnAboutLabelChanged(object? sender, string label)
+    {
+        AboutButton.ToolTip = label;
+        AutomationProperties.SetName(AboutButton, label);
+        AboutButton.IsEnabled = true;
+    }
+
+    // The plate under the brand follows its width with the same 5 DIP chamfer as the other keys of the bar.
+    private void OnAboutButtonSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        const double cut = 5;
+        var width = Math.Max(2 * cut + 1, e.NewSize.Width - 1);
+        var height = Math.Max(2 * cut + 1, e.NewSize.Height - 1);
+        System.Windows.Point[] points =
+        [
+            new(cut + .5, .5), new(width - cut + .5, .5), new(width + .5, cut + .5), new(width + .5, height - cut + .5),
+            new(width - cut + .5, height + .5), new(cut + .5, height + .5), new(.5, height - cut + .5), new(.5, cut + .5),
+        ];
+        var figure = new PathFigure { StartPoint = points[0], IsClosed = true, IsFilled = true };
+        figure.Segments.Add(new PolyLineSegment(points[1..], isStroked: true));
+        var geometry = new PathGeometry([figure]);
+        geometry.Freeze();
+        AboutButton.Tag = geometry;
+    }
+
+    private void OnAboutClick(object sender, RoutedEventArgs e)
+    {
+        _restoreAboutKeyboardFocus = AboutButton.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+        if (IsActive) WebView.Focus();
+        _webViewBridge.ShowAbout();
+    }
+
+    private void OnAboutClosed(object? sender, EventArgs e)
+    {
+        if (IsActive && _restoreAboutKeyboardFocus) AboutButton.Focus();
+        _restoreAboutKeyboardFocus = false;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -74,6 +190,9 @@ public partial class MainWindow : Window
             await WebView.EnsureCoreWebView2Async(webViewEnvironment);
             _logger.LogInformation("WebView2 initialized");
             ApplyCaptionTheme();
+            // The window owns the content scale, so browser zoom keys and Ctrl+wheel do not fight it.
+            WebView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+            UpdateContentZoom(force: true);
             _webViewBridge.Attach(WebView.CoreWebView2);
             var webRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot");
             var indexPath = Path.Combine(webRootPath, "index.html");
@@ -210,6 +329,24 @@ public partial class MainWindow : Window
     private void OnStateChanged(object? sender, EventArgs e)
     {
         UpdateCaptionLayout();
+        // The maximized bounds can settle after the state change; measure the overhang again once they have.
+        Dispatcher.BeginInvoke((Action)UpdateCaptionLayout, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>How far the client area of a maximized window reaches past the monitor's work area, in DIP.</summary>
+    private static Thickness MeasureMaximizedOverhang(IntPtr window, double scale)
+    {
+        if (!GetClientRect(window, out var client)) return default;
+        var origin = new NativePoint();
+        if (!ClientToScreen(window, ref origin)) return default;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(MonitorFromWindow(window, MonitorDefaultToNearest), ref info)) return default;
+        var work = info.WorkArea;
+        return new Thickness(
+            Math.Max(0, work.Left - origin.X) * scale,
+            Math.Max(0, work.Top - origin.Y) * scale,
+            Math.Max(0, origin.X + client.Right - work.Right) * scale,
+            Math.Max(0, origin.Y + client.Bottom - work.Bottom) * scale);
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -226,7 +363,6 @@ public partial class MainWindow : Window
         if (window == IntPtr.Zero) return;
         var dpi = GetDpiForWindow(window);
         if (dpi == 0) return;
-        const int captionHeight = 4;
         const int horizontalResizeFrame = 32;
         const int verticalResizeFrame = 33;
         const int paddedBorder = 92;
@@ -235,39 +371,102 @@ public partial class MainWindow : Window
         var horizontalFrame = GetSystemMetricsForDpi(horizontalResizeFrame, dpi) * scale;
         var verticalFrame = GetSystemMetricsForDpi(verticalResizeFrame, dpi) * scale;
         var frame = new Thickness(horizontalFrame + padding, verticalFrame + padding, horizontalFrame + padding, verticalFrame + padding);
-        var caption = GetSystemMetricsForDpi(captionHeight, dpi) * scale;
+        var caption = CaptionHeightDip;
 
-        // The caption needs the padded top border. In a maximized window
-        // Windows clips the resize edges outside the visible workspace.
-        FrameInsets.Padding = new Thickness(0, frame.Top, 0, 0);
-        CaptionStrip.Margin = new Thickness(horizontalFrame, 0, horizontalFrame, 0);
-        Workspace.Margin = WindowState == WindowState.Maximized
-            ? default
+        // The title bar spans the whole window and is exactly CaptionHeightDip tall, so its keys are centred in what is
+        // visible. A maximized window overhangs the monitor's work area on every side (under the taskbar too); the
+        // measured overhang becomes the workspace margin and the bar's top padding, so nothing is cut off.
+        var maximized = WindowState == WindowState.Maximized;
+        var overhang = maximized ? MeasureMaximizedOverhang(window, scale) : default;
+        Workspace.Margin = maximized
+            ? new Thickness(overhang.Left, 0, overhang.Right, overhang.Bottom)
             : new Thickness(horizontalFrame, 0, horizontalFrame, verticalFrame);
+        TitleBar.Padding = new Thickness(0, maximized ? overhang.Top : 0, 0, 0);
         CaptionStrip.Height = caption;
+        // The brand lines up with the sidebar content (14 DIP inside the sidebar).
+        // The key's left padding (6 DIP) sits outside that edge, so the icon itself keeps it.
+        AboutButton.Margin = new Thickness(Workspace.Margin.Left + 14 - AboutButton.Padding.Left, 0, 0, 0);
+        // The window keys keep the same inset from the right edge as the brand keeps from the left.
+        CaptionKeys.Margin = new Thickness(0, 0, Workspace.Margin.Right + 10, 0);
         _windowChrome.ResizeBorderThickness = frame;
         _windowChrome.CaptionHeight = caption;
-        _windowChrome.GlassFrameThickness = new Thickness(0, frame.Top + caption, 0, 0);
+        // A one-pixel glass edge keeps the DWM shadow without drawing the native caption buttons.
+        _windowChrome.GlassFrameThickness = new Thickness(0, 1, 0, 0);
+        UpdateCaptionBackground();
+        UpdateMaximizeGlyph();
     }
 
-    private void OnAboutLabelChanged(object? sender, string label)
+    // The resize frame around the web content shares the sidebar colour up to the sidebar's edge
+    // and the workspace colour after it, so the columns run to the window edges.
+    private void UpdateCaptionBackground()
     {
-        AboutButton.ToolTip = label;
-        AutomationProperties.SetName(AboutButton, label);
-        AboutButton.IsEnabled = true;
+        var edge = Workspace.Margin.Left + SidebarWidthDip * _contentZoom;
+        var sidebar = ((SolidColorBrush)Resources["CaptionSidebar"]).Color;
+        var workspace = ((SolidColorBrush)Resources["CaptionWorkspace"]).Color;
+        var divider = System.Windows.Media.Color.FromRgb(0x1F, 0x36, 0x3F);
+        var background = new LinearGradientBrush
+        {
+            MappingMode = BrushMappingMode.Absolute,
+            StartPoint = new System.Windows.Point(0, 0),
+            EndPoint = new System.Windows.Point(edge, 0),
+            GradientStops =
+            {
+                new GradientStop(sidebar, 0),
+                new GradientStop(sidebar, (edge - 1) / edge),
+                new GradientStop(divider, (edge - 1) / edge),
+                new GradientStop(divider, 1),
+                new GradientStop(workspace, 1)
+            }
+        };
+        background.Freeze();
+        FrameInsets.Background = background;
     }
 
-    private void OnAboutClick(object sender, RoutedEventArgs e)
+    private void UpdateContentZoom(bool force = false)
     {
-        _restoreAboutKeyboardFocus = AboutButton.IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice;
-        if (IsActive) WebView.Focus();
-        _webViewBridge.ShowAbout();
+        var width = Workspace.ActualWidth;
+        var height = Workspace.ActualHeight;
+        if (width <= 0 || height <= 0 || WebView.CoreWebView2 is null) return;
+        var zoom = Math.Clamp(Math.Min(width / ComfortWidthDip, height / ComfortHeightDip), 1, MaxContentZoom);
+        zoom = Math.Floor(zoom * 20) / 20;
+        if (!force && Math.Abs(zoom - _contentZoom) < 0.001) return;
+        _contentZoom = zoom;
+        WebView.ZoomFactor = zoom;
+        UpdateCaptionBackground();
     }
 
-    private void OnAboutClosed(object? sender, EventArgs e)
+    private void UpdateMaximizeGlyph()
     {
-        if (IsActive && _restoreAboutKeyboardFocus) AboutButton.Focus();
-        _restoreAboutKeyboardFocus = false;
+        var maximized = WindowState == WindowState.Maximized;
+        // Segoe Fluent Icons: ChromeRestore and ChromeMaximize.
+        MaximizeGlyph.Text = maximized ? "\uE923" : "\uE922";
+        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+    }
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    // Mouse clicks on the maximize button arrive as non-client messages; this handles UI Automation invokes.
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) => ToggleMaximized();
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    private void ToggleMaximized()
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    private bool IsOverMaximizeButton(IntPtr lParam)
+    {
+        if (!MaximizeButton.IsVisible) return false;
+        var position = lParam.ToInt64();
+        var point = MaximizeButton.PointFromScreen(new System.Windows.Point((short)position, (short)(position >> 16)));
+        return new Rect(MaximizeButton.RenderSize).Contains(point);
+    }
+
+    private void SetMaximizeButtonState(string? state)
+    {
+        if (!Equals(MaximizeButton.Tag, state)) MaximizeButton.Tag = state;
     }
 
     private void ApplyCaptionTheme()
@@ -338,17 +537,34 @@ public partial class MainWindow : Window
             }), System.Windows.Threading.DispatcherPriority.Background);
             ScheduleLayoutLog("DpiChanged");
         }
-        else if (message == WmNcHitTest && CaptionIcon.IsVisible)
+        else if (message == WmNcHitTest && IsOverMaximizeButton(lParam))
         {
-            // Keep the system menu on the application icon. WindowChrome handles
-            // the rest of the caption, including the client-only About button.
-            var position = lParam.ToInt64();
-            var point = CaptionIcon.PointFromScreen(new System.Windows.Point((short)position, (short)(position >> 16)));
-            if (new Rect(CaptionIcon.RenderSize).Contains(point))
-            {
-                handled = true;
-                return new IntPtr(HtSysMenu);
-            }
+            handled = true;
+            return new IntPtr(HtMaxButton);
+        }
+        else if (message == WmNcMouseMove)
+        {
+            var overMaximize = wParam.ToInt64() == HtMaxButton;
+            if (!overMaximize) SetMaximizeButtonState(null);
+            else if (!Equals(MaximizeButton.Tag, "pressed")) SetMaximizeButtonState("hover");
+        }
+        else if (message == WmNcMouseLeave)
+        {
+            SetMaximizeButtonState(null);
+        }
+        else if (message == WmNcLButtonDown && wParam.ToInt64() == HtMaxButton)
+        {
+            handled = true;
+            SetMaximizeButtonState("pressed");
+            return IntPtr.Zero;
+        }
+        else if (message == WmNcLButtonUp && wParam.ToInt64() == HtMaxButton)
+        {
+            handled = true;
+            var wasPressed = Equals(MaximizeButton.Tag, "pressed");
+            SetMaximizeButtonState("hover");
+            if (wasPressed) ToggleMaximized();
+            return IntPtr.Zero;
         }
 
         return IntPtr.Zero;
@@ -412,6 +628,8 @@ public partial class MainWindow : Window
         _hwndSource = null;
         _taskbarIcon?.Dispose();
         _webViewBridge.AboutLabelChanged -= OnAboutLabelChanged;
+        _webViewBridge.TitleNoticeChanged -= OnTitleNoticeChanged;
+        _titleNoticeTimer.Stop();
         _webViewBridge.AboutClosed -= OnAboutClosed;
         _webViewBridge.Detach();
         if (_isExitRequested)
@@ -433,4 +651,31 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool GetClientRect(IntPtr windowHandle, out NativeRect rectangle);
+
+    private const uint MonitorDefaultToNearest = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect WorkArea;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr windowHandle, ref NativePoint point);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr windowHandle, uint flags);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 }
