@@ -54,10 +54,11 @@ internal sealed class TrayHost : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _settings = startupSettings;
-        _menu = new ContextMenuStrip { Font = _menuFont };
+        _menu = new ContextMenuStrip { Font = _menuFont, ShowImageMargin = false, ShowCheckMargin = false };
         if (!SystemInformation.HighContrast)
         {
             _menu.Renderer = new SlateTrayRenderer();
+            SlateTrayRenderer.ShapeDropDown(_menu);
         }
         _menu.Opening += (_, _) => RebuildMenu();
         RebuildMenu();
@@ -153,6 +154,11 @@ internal sealed class TrayHost : IDisposable
         {
             _menu.Items[0].Dispose();
         }
+        if (!SystemInformation.HighContrast)
+        {
+            _menu.Items.Add(new TrayBrandItem());
+        }
+
         var openItem = new ToolStripMenuItem(TrayMenuText.OpenApplication(language))
         {
             Enabled = true
@@ -185,6 +191,44 @@ internal sealed class TrayHost : IDisposable
         var exitItem = new ToolStripMenuItem(TrayMenuText.CloseApplication(language)) { Enabled = true };
         exitItem.Click += (_, _) => _requestExit();
         _menu.Items.Add(exitItem);
+        ApplySpacing(_menu);
+    }
+
+    /// <summary>Gives the menu the roomier rows of the window, scaled to the menu's monitor.</summary>
+    private static void ApplySpacing(ToolStripDropDown dropDown)
+    {
+        if (SystemInformation.HighContrast) return;
+        var scale = dropDown.DeviceDpi / 96f;
+        int Px(float value) => (int)Math.Round(value * scale);
+        dropDown.Padding = new Padding(1, 1, 1, Px(4));
+        foreach (ToolStripItem item in dropDown.Items)
+        {
+            switch (item)
+            {
+                case TrayBrandItem:
+                    item.Margin = new Padding(0, 0, 0, Px(3));
+                    break;
+                case ToolStripSeparator:
+                    item.Margin = new Padding(0, Px(1), 0, Px(1));
+                    break;
+                case ToolStripMenuItem menuItem:
+                    menuItem.Padding = new Padding(0, Px(3), Px(4), Px(3));
+                    if (menuItem.HasDropDownItems)
+                    {
+                        if (menuItem.DropDown.Tag is null)
+                        {
+                            menuItem.DropDown.Tag = nameof(SlateTrayRenderer);
+                            SlateTrayRenderer.ShapeDropDown(menuItem.DropDown);
+                        }
+
+                        ((ToolStripDropDownMenu)menuItem.DropDown).ShowImageMargin = false;
+                        ((ToolStripDropDownMenu)menuItem.DropDown).ShowCheckMargin = false;
+                        ApplySpacing(menuItem.DropDown);
+                    }
+
+                    break;
+            }
+        }
     }
 
     private ToolStripMenuItem CreateProfilesMenu(string language)
