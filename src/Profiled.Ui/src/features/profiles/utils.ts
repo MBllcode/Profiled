@@ -18,8 +18,9 @@ type GamingProfileLauncherMap = Record<string, LauncherType>;
 type GamingProfileHotkeysMap = Record<string, ProfileHotkeysState>;
 type GamingProfileControllerShortcutMap = Record<string, ControllerShortcutSettings | null>;
 
+/** Profile names keep the letter case and inner spaces the user typed; only the outer spaces and runs of spaces are tidied. */
 export function normalizeGamingProfileName(value: string) {
-  return value.trim().toUpperCase();
+  return value.trim().replace(/\s+/g, ' ');
 }
 
 export function toGamingBehaviourState(behaviour: Partial<GamingBehaviourState> | AppSettings['gaming'] | null | undefined): GamingBehaviourState {
