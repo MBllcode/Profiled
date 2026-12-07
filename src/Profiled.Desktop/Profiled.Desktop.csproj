@@ -15,7 +15,7 @@
     <Product>Profiled</Product>
     <Title>Profiled</Title>
     <Description>A Windows desktop utility for managing display layouts, applications and workspace profiles.</Description>
-    <Version>0.4.1</Version>
+    <Version>0.4.2</Version>
     <RepositoryUrl>https://github.com/MBllcode/Profiled</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

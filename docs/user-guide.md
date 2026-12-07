@@ -4,7 +4,7 @@
 
 ## Download and updates
 
-On a build that supports signed updates, select **Check for updates** in **About** or use the sidebar notification when a new version is available. Download it, then choose **Install and restart**. End your active profile and finish editing first. See [In-app updates](updates.md).
+On a build that supports signed updates, select **Check for updates** in **About** or use the sidebar notification (above the landscape) when a new version is available. Release notes appear in the interface language. Download it, then choose **Install and restart**. End your active profile and finish editing first. See [In-app updates](updates.md).
 
 Download `Profiled.exe` or `Profiled-win-x64.zip` from [GitHub Releases](https://github.com/MBllcode/Profiled/releases). Extract the ZIP if needed (it includes the EXE and license texts), keep the EXE in a permanent folder, and launch it. The package includes .NET; the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) is required separately.
 
