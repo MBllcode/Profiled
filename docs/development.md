@@ -92,7 +92,7 @@ Configure the [update signing key](updates.md#configure-stable-releases) before 
 
 End users download the EXE or ZIP from [GitHub Releases](https://github.com/MBllcode/Profiled/releases). Build scripts stay in `scripts/` for development and CI; generated binaries stay under ignored `artifacts/`.
 
-For a release, add notes at `docs/releases/vX.Y.Z.md`, commit the verified source and documentation, then push a version tag:
+For a release, add notes at `docs/releases/vX.Y.Z.md` (English first, then the Polish translation after a `<!-- lang:pl -->` marker inside a collapsed `<details>` block, so the app shows the notes in the interface language), commit the verified source and documentation, then push a version tag:
 
 ```powershell
 git tag -a v0.3.0 -m "Profiled 0.3.0"

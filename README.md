@@ -22,7 +22,7 @@ The dashboard lists your profiles as cards with their displays and real app icon
 
 ## Download and run
 
-See what changed in [Profiled 0.4.1](docs/releases/v0.4.1.md). Profiled checks for signed updates on startup and from **About**, and installs them in place.
+See what changed in [Profiled 0.4.2](docs/releases/v0.4.2.md). Profiled checks for signed updates on startup and from **About**, and installs them in place.
 
 1. From [GitHub Releases](https://github.com/MBllcode/Profiled/releases), download `Profiled.exe` or extract `Profiled-win-x64.zip`.
 2. Put the EXE in a permanent folder and open it. Keep this location when enabling **Start with Windows**.

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { UpdateStatus } from '../bridge/contracts';
 import { sendBridgeCommand, subscribeBridgeEvent } from '../bridge/webViewBridge';
 import { UiIcon } from '../shared/ui/UiPrimitives';
+import { parseReleaseNotes, selectReleaseNotes } from './releaseNotes';
 
 const idle: UpdateStatus = { phase: 'idle', progress: 0 };
 const currentNoticeMs = 5000;
@@ -38,7 +39,7 @@ export function useUpdate() {
 }
 
 export function UpdatePanel({ manual = false }: { manual?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { status, allowInstall, run } = useUpdate();
   const busy = ['checking', 'downloading', 'installing'].includes(status.phase);
   const showBlocked = status.phase === 'ready' && !allowInstall && !status.error;
@@ -74,7 +75,8 @@ export function UpdatePanel({ manual = false }: { manual?: boolean }) {
       {status.phase === 'installing' ? <p>{t('update.installing')}</p> : null}
     </div>
     {status.notes ? <details className="update-notes">
-      <summary>{t('update.notes')}</summary><p>{status.notes}</p>
+      <summary>{t('update.notes')}</summary>
+      <ReleaseNotes body={status.notes} language={i18n.resolvedLanguage} />
     </details> : null}
     {status.phase === 'downloading' ? <div className="update-progress">
       <label>{t('update.progress', { progress: status.progress })}
@@ -88,4 +90,13 @@ export function UpdatePanel({ manual = false }: { manual?: boolean }) {
       {t('update.install')}
     </button> : null}
   </section>;
+}
+
+function ReleaseNotes({ body, language }: { body: string; language: string | undefined }) {
+  const blocks = parseReleaseNotes(selectReleaseNotes(body, language));
+  return <div className="update-notes-body">
+    {blocks.map((block, index) => block.kind === 'heading' ? <h3 key={index}>{block.text}</h3>
+      : block.kind === 'list' ? <ul key={index}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>
+      : <p key={index}>{block.text}</p>)}
+  </div>;
 }

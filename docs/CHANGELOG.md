@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.2](releases/v0.4.2.md)
+
+- Show release notes in the interface language. Release bodies carry the Polish translation after a `<!-- lang:pl -->` marker; the app formats headings and lists and falls back to English.
+- Move the available-update key above the sidebar landscape and put the version on a second line, so the label is never cut.
+
 ## [0.4.1](releases/v0.4.1.md)
 
 - Redesign the profile cards in the dashboard list as constructed modules with an angular title plate, a recessed metadata strip and an app icon module. Selection turns the whole card copper.
