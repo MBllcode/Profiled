@@ -172,17 +172,26 @@ export function DashboardPage({
                   return <li key={profile.id ?? profile.name}>
                     <button type="button" className="pd-profile-row" aria-pressed={selectedProfile === profile} disabled={isActionBusy}
                       data-running={isRunning || undefined} onClick={() => selectProfile(profile.name)}>
+                      {/* The module's construction: title surface, recessed metadata well, dot field and the Profiled
+                          mark, plus the side detail. Purely decorative, drawn behind the content and never hit-tested. */}
+                      <span className="pd-card-art" aria-hidden="true">
+                        <span className="pd-card-title" />
+                        <span className="pd-card-well" />
+                        <span className="pd-card-dots" />
+                        <span className="pd-card-mark" />
+                      </span>
+                      <span className="pd-card-detail" aria-hidden="true" />
                       <span className="pd-profile-text">
                         <span className="pd-profile-name" title={profile.name}>{profile.name}</span>
                         <span className="pd-profile-meta">
-                          <span><UiIcon name="display" size={15} />{t('dashboard.screenCount', { count: countActiveDisplays(profile.layout) })}</span>
-                          <span className="pd-meta-separator" aria-hidden="true">•</span>
-                          <span><UiIcon name="layout" size={15} />{t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}</span>
+                          <span><UiIcon name="display" size={17} />{t('dashboard.screenCount', { count: countActiveDisplays(profile.layout) })}</span>
+                          <span className="pd-meta-separator" aria-hidden="true" />
+                          <span><UiIcon name="layout" size={17} />{t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}</span>
+                          {isRunning ? <span className="pd-running-badge">{t('app.active')}</span> : null}
                         </span>
                       </span>
-                      {isRunning ? <span className="pd-running-badge">{t('app.active')}</span> : null}
                       {icons.length > 0 ? <span className="pd-profile-item-icons" title={items.map(item => item.name).join('\n')}>
-                        {icons.map((item, index) => <span key={index}><ProfileItemIcon item={item} icons={itemIcons} size={18} /></span>)}
+                        {icons.map((item, index) => <span key={index}><ProfileItemIcon item={item} icons={itemIcons} size={24} /></span>)}
                         {hiddenCount > 0 ? <span className="pd-more-items">+{hiddenCount}</span> : null}
                       </span> : null}
                     </button>

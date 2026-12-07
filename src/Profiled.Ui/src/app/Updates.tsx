@@ -1,10 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UpdateStatus } from '../bridge/contracts';
 import { sendBridgeCommand, subscribeBridgeEvent } from '../bridge/webViewBridge';
 import { UiIcon } from '../shared/ui/UiPrimitives';
 
 const idle: UpdateStatus = { phase: 'idle', progress: 0 };
+const currentNoticeMs = 5000;
 type UpdateCommand = 'checkForUpdate' | 'downloadUpdate' | 'installUpdate';
 const UpdateContext = createContext({
   status: idle,
@@ -41,13 +42,33 @@ export function UpdatePanel({ manual = false }: { manual?: boolean }) {
   const { status, allowInstall, run } = useUpdate();
   const busy = ['checking', 'downloading', 'installing'].includes(status.phase);
   const showBlocked = status.phase === 'ready' && !allowInstall && !status.error;
+  // "Up to date" answers the user's own check only, and fades after a few seconds.
+  const checkRequestedRef = useRef(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!checkRequestedRef.current || status.phase === 'checking') return;
+    checkRequestedRef.current = false;
+    if (status.phase !== 'current' || status.error) return;
+    setShowCurrent(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => setShowCurrent(false), currentNoticeMs);
+  }, [status]);
+  useEffect(() => () => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+  }, []);
+  const checkForUpdate = () => {
+    checkRequestedRef.current = true;
+    setShowCurrent(false);
+    run('checkForUpdate');
+  };
   return <section className="update-panel" aria-label={t('update.title')}>
-    {manual ? <button type="button" className="secondary-button" disabled={busy} onClick={() => run('checkForUpdate')}>
+    {manual ? <button type="button" className="secondary-button" disabled={busy} onClick={checkForUpdate}>
       <UiIcon name="refresh" size={15} />{t('update.check')}
     </button> : null}
     <div aria-live="polite">
       {status.phase === 'checking' ? <p>{t('update.checking')}</p> : null}
-      {manual && status.phase === 'current' && !status.error ? <p>{t('update.current')}</p> : null}
+      {manual && showCurrent && status.phase === 'current' && !status.error ? <p>{t('update.current')}</p> : null}
       {status.version ? <p>{t('update.version', { version: status.version })}</p> : null}
       {status.error || showBlocked ? <p className="error-line">{t('update.error.' + (status.error ?? 'blocked'))}</p> : null}
       {status.phase === 'installing' ? <p>{t('update.installing')}</p> : null}

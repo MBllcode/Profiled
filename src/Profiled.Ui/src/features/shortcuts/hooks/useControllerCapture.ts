@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { detectControllerFamily } from '../../../controllerDisplayMapper';
+import { rememberConnectedController } from '../../../controllerFamilyMemory';
 import { sendBridgeCommand } from '../../../bridge/webViewBridge';
 import type { ControllerShortcutSettings, ControllerStatusInfo } from '../../../bridge/contracts';
 import { isControllerCapturePhase, normalizeControllerButtons, normalizeControllerStatus } from '../controllers';
@@ -69,6 +70,7 @@ export function useControllerCapture({
 
     sequenceRef.current = normalizedStatus.sequenceNumber;
     console.info(`[Profiled] UI controller status updated #${normalizedStatus.sequenceNumber} Connected=${normalizedStatus.isConnected} Family=${detectControllerFamily(normalizedStatus.deviceName)}`);
+    if (normalizedStatus.isConnected) rememberConnectedController(normalizedStatus.deviceName);
     const wasCapturing = captureActiveRef.current;
     captureActiveRef.current = isControllerCapturePhase(normalizedStatus.capturePhase);
     if (normalizedStatus.controllerCount > 0) setNotice(null);

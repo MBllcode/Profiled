@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1](releases/v0.4.1.md)
+
+- Redesign the profile cards in the dashboard list as constructed modules with an angular title plate, a recessed metadata strip and an app icon module. Selection turns the whole card copper.
+- Show controller shortcuts with the button names and icons of the last connected controller family (PlayStation, Xbox, Nintendo). Remember that family across disconnects and restarts; unrecognised controllers use generic names.
+- Show **Profiled is up to date** only after a manual check in **About**, and hide it after a few seconds.
+
 ## [0.4.0](releases/v0.4.0.md)
 
 - Redesign the dashboard: profile search, app icons in the list, a tabbed quick preview (Displays, Applications, Desktop changes, Shortcuts) that opens each editor, in-place renaming, and the last edit time of each profile.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ControllerFamily, detectControllerFamily } from '../../../controllerDisplayMapper';
+import { useLastControllerFamily } from '../../../controllerFamilyMemory';
 import type { ControllerShortcutSettings, ControllerStatusInfo } from '../../../bridge/contracts';
 import { ControllerKeycaps } from './ControllerKeycaps';
 import { HotkeyField } from './HotkeyField';
@@ -75,7 +76,10 @@ export function ControllerStep({
     ? controllerStatus.capturedButtons
     : selectedControllerButtons;
   const displayedControllerButtons = rejectedControllerButtons ?? displayControllerButtons;
-  const controllerFamily = detectControllerFamily(controllerStatus.deviceName);
+  const lastControllerFamily = useLastControllerFamily();
+  const controllerFamily = controllerStatus.isConnected && controllerStatus.deviceName
+    ? detectControllerFamily(controllerStatus.deviceName)
+    : lastControllerFamily;
   const controllerDeviceLabel = controllerStatus.isConnected
     ? controllerFamily === ControllerFamily.PlayStation
       ? t('shortcut.controllerStatusConnected')

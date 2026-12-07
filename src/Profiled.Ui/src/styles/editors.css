@@ -1028,3 +1028,26 @@ input.hotkey-input:focus {
 }
 .first-run-review-empty p { text-align: start; }
 .first-run-review-warning { text-align: start; }
+
+.controller-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Button symbols keep the colours players know from each controller, muted to the Retro palette. */
+.controller-glyph {
+  flex: none;
+  color: var(--gs-text-muted, currentColor);
+}
+
+.controller-glyph.is-playstation.is-south { color: #8fb0e0; }
+.controller-glyph.is-playstation.is-east { color: #e08f86; }
+.controller-glyph.is-playstation.is-west { color: #d7a3cb; }
+.controller-glyph.is-playstation.is-north { color: #86cdb5; }
+.controller-glyph.is-xbox.is-south { color: #86c27a; }
+.controller-glyph.is-xbox.is-east { color: #e0867c; }
+.controller-glyph.is-xbox.is-west { color: #7fa9de; }
+.controller-glyph.is-xbox.is-north { color: #e2c46e; }
+.controller-glyph.is-nintendo { color: var(--gs-text); }
