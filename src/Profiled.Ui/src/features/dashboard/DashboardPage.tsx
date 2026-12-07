@@ -129,10 +129,12 @@ export function DashboardPage({
               detail={globalWorkModeHotkey ? <kbd title={globalWorkModeHotkey}>{globalWorkModeHotkey}</kbd> : undefined}
               onClick={() => editSettings('work-shortcuts')} />
           </nav>
+          {update.version ? <nav className="pd-nav pd-nav-update" aria-label={t('update.title')}>
+            <NavRow icon="refresh" label={t('update.available')} description={t('update.version', { version: update.version })} chevron
+              onClick={() => updateDialog.current?.showModal()} />
+          </nav> : null}
           <div className="pd-landscape" aria-hidden="true"><img src={landscape} alt="" draggable={false} /></div>
           <nav className="pd-nav pd-nav-settings" aria-label={t('app.globalSettings')}>
-            {update.version ? <NavRow icon="refresh" label={t('update.available')} detail={<span className="pd-badge">{update.version}</span>}
-              onClick={() => updateDialog.current?.showModal()} /> : null}
             <NavRow category="settings" label={t('globalSection.appBehaviour')} chevron onClick={() => editSettings('app-behaviour')} />
           </nav>
         </aside>
@@ -242,19 +244,23 @@ type NavRowProps = {
   category?: AppIconName;
   icon?: UiIconName;
   label: string;
+  /** A second, quieter line under the label, so long labels are never cut. */
+  description?: string;
   accessibleLabel?: string;
   detail?: ReactNode;
   chevron?: boolean;
   onClick: () => void;
 };
 
-function NavRow({ category, icon = 'info', label, accessibleLabel, detail, chevron = false, onClick }: NavRowProps) {
+function NavRow({ category, icon = 'info', label, description, accessibleLabel, detail, chevron = false, onClick }: NavRowProps) {
   return (
     <button type="button" className="pd-nav-row" aria-label={accessibleLabel} onClick={onClick}>
       {category
         ? <span className="pd-nav-icon pd-nav-icon--art" aria-hidden="true"><AppIcon name={category} size={26} /></span>
         : <span className="pd-nav-icon" aria-hidden="true"><UiIcon name={icon} size={20} /></span>}
-      <span className="pd-nav-label">{label}</span>
+      {description
+        ? <span className="pd-nav-label pd-nav-label--stack"><span>{label}</span><small>{description}</small></span>
+        : <span className="pd-nav-label">{label}</span>}
       {detail === undefined ? null : <span className="pd-nav-meta">{detail}</span>}
       {chevron ? <UiIcon name="chevronRight" size={16} className="pd-nav-chevron" /> : null}
     </button>
