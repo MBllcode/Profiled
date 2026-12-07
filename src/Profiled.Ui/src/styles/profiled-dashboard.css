@@ -1702,3 +1702,42 @@ body::after {
     --pd-header-height: 58px;
   }
 }
+
+.pd-detail-list li:has(.pd-controller-combo) .pd-detail-list-text {
+  flex: none;
+}
+
+.pd-controller-combo {
+  display: inline-flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.pd-controller-combo kbd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+.pd-controller-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pd-controller-plus {
+  margin-right: 1px;
+  color: var(--gs-text-muted);
+}
+
+.pd-controller-combo small {
+  color: var(--gs-text-muted);
+  font-size: 12px;
+}

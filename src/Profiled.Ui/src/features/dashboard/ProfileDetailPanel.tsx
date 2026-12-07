@@ -1,12 +1,14 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ControllerFamily } from '../../controllerDisplayMapper';
 import { ProfileItemIcon, type ProfileItem } from '../../shared/ui/ProfileItemIcon';
 import { UiIcon, type UiIconName } from '../../shared/ui/UiPrimitives';
 import { AppIcon, type AppIconName } from '../../shared/ui/AppIcon';
 import type { Profile } from '../profiles/profileModel';
 import type { SettingsStepId } from '../setup/setupFlow';
 import { formatControllerShortcutButtons } from '../shortcuts/controllers';
+import { useLastControllerFamily } from '../../controllerFamilyMemory';
+import { getControllerButtonDisplayName } from '../../controllerDisplayMapper';
+import { ControllerButtonGlyph } from '../../shared/ui/ControllerButtonGlyph';
 import { enabledDesktopActions, profileSectionSteps, type DesktopActionKey, type ProfileSection } from './dashboardModel';
 import { ProfileDisplayPreview } from './ProfileDisplayPreview';
 
@@ -175,7 +177,8 @@ function ShortcutList({ profile }: { profile: Profile }) {
   const { t, i18n } = useTranslation();
   const keyboard = profile.hotkeys.enterProfile.trim();
   const controller = profile.controllerShortcut;
-  const buttons = controller ? formatControllerShortcutButtons(controller.buttons, ControllerFamily.Generic) : '';
+  const controllerFamily = useLastControllerFamily();
+  const buttons = controller ? formatControllerShortcutButtons(controller.buttons, controllerFamily) : '';
   const seconds = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 }).format((controller?.holdDurationMs ?? 0) / 1000);
   return <ul className="pd-detail-list">
     <li>
@@ -186,7 +189,16 @@ function ShortcutList({ profile }: { profile: Profile }) {
     <li>
       <span className="pd-detail-list-icon"><UiIcon name="controller" size={18} /></span>
       <span className="pd-detail-list-text"><span>{t('dashboard.shortcuts.controller')}</span></span>
-      {controller && buttons ? <kbd>{t('dashboard.contextControllerShortcut', { buttons, seconds })}</kbd> : <small className="pd-muted">{t('app.missingHotkey')}</small>}
+      {controller && buttons
+        ? <span className="pd-controller-combo" aria-label={t('dashboard.contextControllerShortcut', { buttons, seconds })}>
+          <kbd aria-hidden>{controller.buttons.map((button, index) => <span className="pd-controller-button" key={button}>
+            {index > 0 && <span className="pd-controller-plus">+</span>}
+            <ControllerButtonGlyph button={button} family={controllerFamily} size={15} />
+            <span>{getControllerButtonDisplayName(button, controllerFamily)}</span>
+          </span>)}</kbd>
+          <small aria-hidden>{t('dashboard.controllerHold', { seconds })}</small>
+        </span>
+        : <small className="pd-muted">{t('app.missingHotkey')}</small>}
     </li>
   </ul>;
 }
