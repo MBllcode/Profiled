@@ -18,11 +18,11 @@
 
 Keep profiles for your desk, TV, projector, or gaming setup. Profiles can share the same displays and open different applications. Choose **Run profile** to start a profile and **End profile** to restore your saved monitor layout.
 
-The dashboard lists your profiles with their displays and real app icons, with search for longer lists. The selected profile shows a quick preview in tabs (**Displays**, **Applications**, **Desktop changes**, **Shortcuts**), opens each editor from its tab, can be renamed in place, and shows when it was last edited. Status messages appear in the middle of the title bar, and the tray menu offers the same profiles.
+The dashboard lists your profiles as cards with their displays and real app icons, with search for longer lists. The selected profile shows a quick preview in tabs (**Displays**, **Applications**, **Desktop changes**, **Shortcuts**), opens each editor from its tab, can be renamed in place, and shows when it was last edited. Status messages appear in the middle of the title bar, and the tray menu offers the same profiles.
 
 ## Download and run
 
-See what changed in [Profiled 0.4.0](docs/releases/v0.4.0.md). Profiled checks for signed updates on startup and from **About**, and installs them in place.
+See what changed in [Profiled 0.4.1](docs/releases/v0.4.1.md). Profiled checks for signed updates on startup and from **About**, and installs them in place.
 
 1. From [GitHub Releases](https://github.com/MBllcode/Profiled/releases), download `Profiled.exe` or extract `Profiled-win-x64.zip`.
 2. Put the EXE in a permanent folder and open it. Keep this location when enabling **Start with Windows**.
@@ -70,7 +70,7 @@ Choose whether to hide desktop icons or the taskbar, move the cursor, or close a
 
 ### 4. Switch with a shortcut
 
-Assign a keyboard shortcut or controller combination to a specific profile and a separate shortcut to restore your default setup. Shortcuts work while Profiled is running in the tray. The tray menu also lets you switch directly.
+Assign a keyboard shortcut or controller combination to a specific profile and a separate shortcut to restore your default setup. Controller buttons are labelled for the controller you use (PlayStation, Xbox or Nintendo). Shortcuts work while Profiled is running in the tray. The tray menu also lets you switch directly.
 
 [![Profile shortcuts page with keyboard and controller configuration](docs/screenshots/shortcuts-window.png)](docs/screenshots/shortcuts-window.png)
 

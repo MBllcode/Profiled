@@ -34,6 +34,8 @@ Under **What to restore**, choose whether ending a profile shows taskbars and de
 4. In **What the profile changes**, enable the desktop changes you want. New profiles start with desktop actions disabled.
 5. In **Profile shortcuts**, assign a keyboard or controller combination if desired. Choose **Save changes**.
 
+Controller buttons are shown with the names and symbols of the controller you connected last, for example **Square + Share** on a PlayStation controller or **X + View** on an Xbox controller. Profiled remembers that controller after you disconnect it. Connecting a controller from another family switches the labels; an unrecognised controller shows generic names such as **West**.
+
 **Refresh displays** reloads Windows inventory. **Use current layout** replaces the draft with the current Windows arrangement. **Reset canvas** restores the profile's saved draft layout (or an empty layout for a new profile); it is not a Windows display reset. Changes take effect when you run the profile, not merely when you edit its preview.
 
 For example, `Football` can use the TV on its own, while `Desk` and `Editing` can share the same monitors with different apps and files.
@@ -51,7 +53,7 @@ Choose a suggested app, search by name, paste a full path, or open the Windows f
 
 ## Run and end a profile
 
-Select a profile on the dashboard to see its settings. Use **Search profiles** above the list when you have many profiles. The tabs under the profile name preview its **Displays**, **Applications**, **Desktop changes** and **Shortcuts**; double-click a tab or use the pencil on the preview to open that editor. The pencil next to the name renames the profile (end it first if it is running). The bottom of the page shows when the profile was last edited. Click **Run profile** to activate the workspace. You can also use its assigned shortcut or the tray menu. Profiled applies the display configuration and enabled desktop/launcher actions.
+Select a profile on the dashboard to see its settings. Each card in the list shows the profile's name, its display and app counts, and the icons of its apps; the selected card turns copper. Use **Search profiles** above the list when you have many profiles. The tabs under the profile name preview its **Displays**, **Applications**, **Desktop changes** and **Shortcuts**; double-click a tab or use the pencil on the preview to open that editor. The pencil next to the name renames the profile (end it first if it is running). The bottom of the page shows when the profile was last edited. Click **Run profile** to activate the workspace. You can also use its assigned shortcut or the tray menu. Profiled applies the display configuration and enabled desktop/launcher actions.
 
 Choose **End profile** on the dashboard or in the tray, or use your assigned shortcut. Closing the main window normally leaves Profiled running in the tray, where saved keyboard and controller shortcuts still work. Choose **Close Profiled** in the tray to exit completely.
 
