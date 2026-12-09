@@ -165,41 +165,49 @@ export function DashboardPage({
                   onChange={event => setQuery(event.target.value)}
                   onKeyDown={event => { if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); } }} />
               </label> : null}
-              {visibleProfiles.length > 0 ? <ul className="pd-profile-list" aria-label={t('dashboard.profiles')}>
+              {visibleProfiles.length > 0 ? <div className="pd-profile-frame">
+                <span className="pd-profile-frame-guides" aria-hidden="true" />
+                <span className="pd-profile-frame-corners" aria-hidden="true" />
+                <span className="pd-profile-frame-mark" aria-hidden="true" />
+                <ul className="pd-profile-list" aria-label={t('dashboard.profiles')}>
                 {visibleProfiles.map(profile => {
                   const items = profileItems.get(profile) ?? [];
                   const icons = items.slice(0, profileRowIconCount);
-                  const hiddenCount = items.length - icons.length;
                   const isRunning = runtimeActiveProfileName === profile.name;
                   return <li key={profile.id ?? profile.name}>
                     <button type="button" className="pd-profile-row" aria-pressed={selectedProfile === profile} disabled={isActionBusy}
                       data-running={isRunning || undefined} onClick={() => selectProfile(profile.name)}>
-                      {/* The module's construction: title surface, recessed metadata well, dot field and the Profiled
-                          mark, plus the side detail. Purely decorative, drawn behind the content and never hit-tested. */}
+                      {/* Decoration only: surfaces, the diagonal accent and its dots. Absolutely placed, never part of the layout. */}
                       <span className="pd-card-art" aria-hidden="true">
-                        <span className="pd-card-title" />
-                        <span className="pd-card-well" />
+                        <span className="pd-card-light" />
+                        <span className="pd-card-band" />
                         <span className="pd-card-dots" />
-                        <span className="pd-card-mark" />
                       </span>
-                      <span className="pd-card-detail" aria-hidden="true" />
-                      <span className="pd-profile-text">
-                        <span className="pd-profile-name" title={profile.name}>{profile.name}</span>
-                        <span className="pd-profile-meta">
-                          <span><UiIcon name="display" size={17} />{t('dashboard.screenCount', { count: countActiveDisplays(profile.layout) })}</span>
-                          <span className="pd-meta-separator" aria-hidden="true" />
-                          <span><UiIcon name="layout" size={17} />{t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}</span>
-                          {isRunning ? <span className="pd-running-badge">{t('app.active')}</span> : null}
+                      <span className="pd-card-content">
+                        <span className="pd-card-info">
+                          <span className="pd-profile-name" title={profile.name}>{profile.name}</span>
+                          <span className="pd-profile-meta">
+                            <span className="pd-meta-item"><UiIcon name="display" size={15} /><span>{t('dashboard.screenCount', { count: countActiveDisplays(profile.layout) })}</span></span>
+                            <span className="pd-meta-separator" aria-hidden="true" />
+                            <span className="pd-meta-item"><UiIcon name="layout" size={15} /><span>{t(items.some(item => item.kind === 'file') ? 'dashboard.itemCount' : 'dashboard.applicationCount', { count: items.length })}</span></span>
+                            {isRunning ? <span className="pd-running-badge">{t('app.active')}</span> : null}
+                          </span>
+                        </span>
+                        <span className="pd-card-apps">
+                          <span className="pd-card-mark" aria-hidden="true" />
+                          {/* Up to three icons; the card's width variant decides how many show and which +N chip counts the rest. */}
+                          {icons.length > 0 ? <span className="pd-profile-item-icons" title={items.map(item => item.name).join('\n')}>
+                            {icons.map((item, index) => <span key={index} className="pd-dock-icon" data-index={index}><ProfileItemIcon item={item} icons={itemIcons} size={20} /></span>)}
+                            {[1, 2, 3].map(shown => items.length > shown
+                              ? <span key={shown} className="pd-more-items" data-shown={shown}>+{items.length - shown}</span> : null)}
+                          </span> : null}
                         </span>
                       </span>
-                      {icons.length > 0 ? <span className="pd-profile-item-icons" title={items.map(item => item.name).join('\n')}>
-                        {icons.map((item, index) => <span key={index}><ProfileItemIcon item={item} icons={itemIcons} size={24} /></span>)}
-                        {hiddenCount > 0 ? <span className="pd-more-items">+{hiddenCount}</span> : null}
-                      </span> : null}
                     </button>
                   </li>;
                 })}
-              </ul> : <p className="pd-empty">{gamingProfiles.length > 0 ? t('dashboard.noSearchResults', { query: query.trim() }) : t('dashboard.noProfile')}</p>}
+              </ul>
+              </div> : <p className="pd-empty">{gamingProfiles.length > 0 ? t('dashboard.noSearchResults', { query: query.trim() }) : t('dashboard.noProfile')}</p>}
             </section>
 
             {/* No key per profile: the panel stays mounted, so the display canvas animates from one layout to the next. */}

@@ -528,160 +528,380 @@ body::after {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Profile cards: each profile is a constructed module. Layers, back to front: the structural drop, the outer chamfered
-   rim (lit along the top and left, dark along the bottom), the inner dark edge, the matte face, a recessed groove, the
-   angular title surface, the recessed metadata well, the dot field, the Profiled mark, the side detail, and the
-   recessed application module. Selection moves every layer to the copper material; the geometry never changes.
+   Profile cards. Two independent layers:
+   - Content: a grid with an information column (name, counts) and an application column (the Profiled mark above
+     the icon dock). Every element has its own space; nothing in it is positioned absolutely.
+   - Decoration: one continuous material (rim, layered face light, edge light) and one diagonal accent with its dots,
+     absolutely placed behind the content. The accent is measured from a fixed dock zone (the widest dock of the
+     variant): its head stops a clearance before that zone and its foot stays inside the application column, which
+     reserves the zone and the whole accent. So it never reaches the dock and never crosses the name or the counts, and
+     it sits in the same place on every card whatever the dock holds.
+   Three variants follow the width of the list (container profile-list), so every card in the list shares one geometry:
+   standard (one line of counts, two icons, three on a wide card), compact (below a 394px card: room for two lines
+   of counts, a slim slope) and narrow (below 300px: one icon, no diagonal). The counts' longest real line (two-digit
+   Polish counts) measures about 204px, which the standard information column keeps from a 394px card.
    --------------------------------------------------------------------------------------------------------------- */
 :root {
-  --profile-card-height: 104px;
-  --profile-card-gap: 16px;
+  --profile-card-gap: 11px;
   --profile-card-cut: 11px;
-  --profile-card-inner-cut: 7px;
-  --profile-card-rim: 2px;
-  --profile-card-depth: 3px;
-  --profile-card-title-height: 50px;
-  --profile-card-slope: 50px;
-  --profile-card-aside: 100px;
-  --profile-card-pad-left: 36px;
-  --profile-card-pad-right: 18px;
+  --profile-card-rim: 1px;
+  --profile-card-depth: 2px;
 
-  --profile-front-top: #233D48;
-  --profile-front-bottom: #142A34;
-  --profile-title-top: #29434E;
-  --profile-title-bottom: #203640;
-  --profile-metadata-bg: #10232C;
-  --profile-edge-light: #718D95;
-  --profile-edge-mid: #425F69;
-  --profile-edge-dark: #101E26;
-  --profile-detail: #77939B;
-  --profile-mark: #5D7A84;
-  --profile-dot: rgb(113 141 149 / .55);
-  --profile-meta-text: var(--gs-text-secondary);
-  --profile-meta-icon: #8FA6AD;
-  --profile-shadow: #040B10;
+  /* Petrol: a deep, saturated material, lit from above and settling into darker lower corners. */
+  --profile-surface-top: #294953;
+  --profile-surface-upper: #1B3843;
+  --profile-surface-middle: #122C36;
+  --profile-surface-bottom: #0C2029;
+  --profile-surface-light: rgb(130 195 207 / .24);
+  --profile-edge-shine: rgb(155 215 225 / .65);
+  --profile-edge-light: #729DA7;
+  --profile-edge-mid: #3D606C;
+  --profile-edge-dark: #0A1B23;
+  --profile-inner-highlight: #8EC1CB;
+  --profile-edge-glow: rgb(140 205 215 / .16);
+  --profile-band: rgb(125 185 198 / .2);
+  --profile-band-edge: rgb(175 225 234 / .46);
+  --profile-mark: #7198A1;
+  --profile-dot: rgb(150 200 212 / .55);
+  --profile-text: #F1E5CD;
+  --profile-meta-text: #BCCDD0;
+  --profile-meta-icon: #8FAAB0;
+  --profile-dock: #08171E;
+  --profile-dock-edge: #2E5662;
+  --profile-shadow: #030B10;
+  --profile-glow: rgb(239 180 117 / 0);
+  --profile-inner-edge: rgb(0 0 0 / .34);
 
-  --profile-selected-front-top: #8C5A3D;
-  --profile-selected-front-bottom: #60402E;
-  --profile-selected-title-top: #A1734E;
-  --profile-selected-title-bottom: #805235;
-  --profile-selected-metadata-bg: #523525;
-  --profile-selected-edge-light: #D7A17A;
-  --profile-selected-edge-mid: #A16B48;
-  --profile-selected-edge-dark: #442A20;
-  --profile-selected-detail: #CF986E;
-  --profile-selected-mark: #E2A67B;
-  --profile-selected-dot: rgb(215 161 122 / .5);
-  --profile-selected-meta-text: #F2E2CF;
-  --profile-selected-meta-icon: #E6C4A8;
+  /* Copper: the same construction in warm material, its rim lit hardest in the middle of the long edges. */
+  --profile-selected-top: #AD713B;
+  --profile-selected-upper: #8C552D;
+  --profile-selected-middle: #60391F;
+  --profile-selected-bottom: #402619;
+  --profile-selected-surface-light: rgb(255 190 110 / .3);
+  --profile-selected-edge-shine: rgb(255 208 150 / .95);
+  --profile-selected-edge-light: #F7BB7A;
+  --profile-selected-edge-mid: #BD824A;
+  --profile-selected-edge-dark: #D99A57;
+  --profile-selected-highlight: #FFD6A3;
+  --profile-selected-edge-glow: rgb(255 186 112 / .7);
+  --profile-selected-band: rgb(255 200 140 / .22);
+  --profile-selected-band-edge: rgb(255 215 165 / .55);
+  --profile-selected-mark: #FFC488;
+  --profile-selected-dot: rgb(255 212 168 / .48);
+  --profile-selected-text: #FFF0D7;
+  --profile-selected-meta-text: #E5CFB7;
+  --profile-selected-meta-icon: #E2BE98;
+  --profile-selected-dock: #24140B;
+  --profile-selected-dock-edge: #A8703F;
+  --profile-selected-shadow: #29180F;
+  --profile-selected-glow: rgb(244 172 98 / .38);
+  --profile-selected-inner-edge: rgb(66 32 12 / .28);
+
+  --profile-frame-line: #2A4955;
+  --profile-frame-line-lit: #3B6270;
+  --profile-frame-cut: 22px;
+  --profile-frame-cut-top: 15px;
 }
 
 /* Registered so a change of material (hover, selection) crossfades instead of snapping. */
-@property --pc-front-top { syntax: "<color>"; inherits: true; initial-value: #233D48; }
-@property --pc-front-bottom { syntax: "<color>"; inherits: true; initial-value: #142A34; }
-@property --pc-title-top { syntax: "<color>"; inherits: true; initial-value: #29434E; }
-@property --pc-title-bottom { syntax: "<color>"; inherits: true; initial-value: #203640; }
-@property --pc-well { syntax: "<color>"; inherits: true; initial-value: #10232C; }
-@property --pc-edge-light { syntax: "<color>"; inherits: true; initial-value: #718D95; }
-@property --pc-edge-mid { syntax: "<color>"; inherits: true; initial-value: #425F69; }
-@property --pc-edge-dark { syntax: "<color>"; inherits: true; initial-value: #101E26; }
-@property --pc-detail { syntax: "<color>"; inherits: true; initial-value: #77939B; }
-@property --pc-mark { syntax: "<color>"; inherits: true; initial-value: #5D7A84; }
+@property --pc-top { syntax: "<color>"; inherits: true; initial-value: #214550; }
+@property --pc-upper { syntax: "<color>"; inherits: true; initial-value: #1B3843; }
+@property --pc-edge-shine { syntax: "<color>"; inherits: true; initial-value: rgb(155 215 225 / .65); }
+@property --pc-middle { syntax: "<color>"; inherits: true; initial-value: #15343F; }
+@property --pc-bottom { syntax: "<color>"; inherits: true; initial-value: #0B2029; }
+@property --pc-surface-light { syntax: "<color>"; inherits: true; initial-value: rgb(110 178 190 / .17); }
+@property --pc-edge-light { syntax: "<color>"; inherits: true; initial-value: #719DA5; }
+@property --pc-edge-mid { syntax: "<color>"; inherits: true; initial-value: #365D68; }
+@property --pc-edge-dark { syntax: "<color>"; inherits: true; initial-value: #102A34; }
+@property --pc-highlight { syntax: "<color>"; inherits: true; initial-value: #5E8A94; }
+@property --pc-edge-glow { syntax: "<color>"; inherits: true; initial-value: rgb(140 200 210 / 0); }
+@property --pc-band { syntax: "<color>"; inherits: true; initial-value: rgb(70 120 132 / .2); }
+@property --pc-band-edge { syntax: "<color>"; inherits: true; initial-value: rgb(130 180 190 / .22); }
+@property --pc-mark { syntax: "<color>"; inherits: true; initial-value: #7198A1; }
+@property --pc-dock { syntax: "<color>"; inherits: true; initial-value: #08171E; }
+@property --pc-dock-edge { syntax: "<color>"; inherits: true; initial-value: #2E5662; }
+@property --pc-shadow { syntax: "<color>"; inherits: true; initial-value: #030B10; }
+@property --pc-glow { syntax: "<color>"; inherits: true; initial-value: rgb(239 180 117 / 0); }
+@property --pc-inner-edge { syntax: "<color>"; inherits: true; initial-value: rgb(0 0 0 / .34); }
 
+/* The collection: one recessed, chamfered panel that fills the column under the search. Its top line breaks in the
+   middle for the copper Profiled mark, with two short guides leading in (the break is cut out of the line itself, never
+   covered); small copper brackets close the lower corners and a faint dot field rises from the base. The cards keep
+   their own height and the list scrolls inside the panel. */
+.pd-profile-frame {
+  --profile-frame-pad-x: 15px;
+  --profile-frame-pad-top: 24px;
+  /* Clears the corner accents (16px inset + 25px box) so the last card rests above them. */
+  --profile-frame-pad-bottom: 46px;
+  --profile-frame-gap: 92px;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 38px;
+  border-radius: var(--profile-frame-cut-top) var(--profile-frame-cut-top) var(--profile-frame-cut) var(--profile-frame-cut);
+  background: linear-gradient(180deg, rgb(2 9 13 / .46), rgb(2 9 13 / .32) 55%, rgb(2 9 13 / .4));
+  box-shadow: inset 0 2px 8px rgb(0 0 0 / .34), inset 0 -1px 0 rgb(120 170 182 / .06);
+}
+
+/* The frame line with its lit top run; the mask cuts the break for the mark. */
+.pd-profile-frame::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid var(--profile-frame-line);
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent 4%, var(--profile-frame-line-lit) 22%, var(--profile-frame-line-lit) 78%, transparent 96%) top / 100% 1px no-repeat;
+  opacity: .9;
+  mask:
+    linear-gradient(90deg, #000 calc(50% - var(--profile-frame-gap)), transparent calc(50% - var(--profile-frame-gap)) calc(50% + var(--profile-frame-gap)), #000 calc(50% + var(--profile-frame-gap))) top / 100% 2px no-repeat,
+    linear-gradient(#000 0 0) 0 2px / 100% calc(100% - 2px) no-repeat;
+  pointer-events: none;
+}
+
+/* A faint dot field along the base, fading towards the cards. */
+.pd-profile-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto 1px 1px;
+  height: min(150px, 40%);
+  border-radius: 0 0 var(--profile-frame-cut) var(--profile-frame-cut);
+  background: radial-gradient(circle, rgb(120 160 172 / .2) 0 .8px, transparent 1.3px) center bottom / 7px 7px;
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent);
+  mask-image: linear-gradient(0deg, #000, transparent);
+  pointer-events: none;
+}
+
+/* The lower corner accents: one continuous copper path per corner (a short upright, a 45° step, a short run), drawn
+   in a fixed 26 × 25 box and mirrored exactly for the right corner. The path's upright sits on x = 2 and its run on
+   y = 23 of the box, so with the box 16px from the frame's inner edges both lie 18px inside the visible frame line; the
+   step runs parallel to the 22px chamfer, well clear of it. Round caps and joins; a vertical copper gradient lights
+   them from above. The list keeps a bottom padding that clears them. */
+.pd-profile-frame-corners {
+  --corner-accent-inset: 16px;
+  position: absolute;
+  z-index: 2;
+  inset: 1px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gs-accent), #fff 18%), color-mix(in oklab, var(--gs-accent), #000 10%));
+  opacity: .85;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 25'%3E%3Cpath d='M2 2V13L12 23H24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") left var(--corner-accent-inset) bottom var(--corner-accent-inset) / 26px 25px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 25'%3E%3Cpath d='M24 2V13L14 23H2' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--corner-accent-inset) bottom var(--corner-accent-inset) / 26px 25px no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 25'%3E%3Cpath d='M2 2V13L12 23H24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") left var(--corner-accent-inset) bottom var(--corner-accent-inset) / 26px 25px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 25'%3E%3Cpath d='M24 2V13L14 23H2' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right var(--corner-accent-inset) bottom var(--corner-accent-inset) / 26px 25px no-repeat;
+  pointer-events: none;
+}
+
+.pd-profile-frame-mark {
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  left: 50%;
+  width: 34px;
+  height: 13px;
+  translate: -50% 0;
+  background: var(--gs-accent);
+  -webkit-mask: url("../assets/retro-mark.svg") center / contain no-repeat;
+  mask: url("../assets/retro-mark.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* The guides: two copper lines on the frame's own top line, rising out of it towards the mark and ending in a point. */
+.pd-profile-frame-guides {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: calc(var(--profile-frame-gap) * 2);
+  height: 7px;
+  translate: -50% -3px;
+  /* Each guide picks up the frame line's colour at its outer end and warms to copper at a point aimed at the mark. */
+  background:
+    radial-gradient(circle, var(--gs-accent) 0 2px, transparent 2.6px) left calc(50% - 34px) center / 7px 7px no-repeat,
+    radial-gradient(circle, var(--gs-accent) 0 2px, transparent 2.6px) right calc(50% - 34px) center / 7px 7px no-repeat,
+    linear-gradient(90deg, var(--profile-frame-line-lit), var(--gs-accent)) left center / calc(50% - 34px) 1px no-repeat,
+    linear-gradient(270deg, var(--profile-frame-line-lit), var(--gs-accent)) right center / calc(50% - 34px) 1px no-repeat;
+  pointer-events: none;
+}
+
+@property --pd-list-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+@keyframes pd-list-fade {
+  from { --pd-list-fade: 30px; }
+  96% { --pd-list-fade: 30px; }
+  to { --pd-list-fade: 0px; }
+}
+
+/* The list measures the cards: its content box is exactly one card wide. */
 .pd-profile-list {
+  position: relative;
+  z-index: 1;
+  container: profile-list / inline-size;
   display: grid;
   align-content: start;
   gap: var(--profile-card-gap);
-  flex: 1 1 auto;
   min-height: 0;
-  margin: -6px -8px 0;
-  padding: 6px 8px 34px;
+  margin: 0;
+  padding: var(--profile-frame-pad-top) var(--profile-frame-pad-x) var(--profile-frame-pad-bottom);
   overflow-y: auto;
   list-style: none;
   scrollbar-color: var(--gs-border) transparent;
   scrollbar-width: thin;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+  /* Fades the bottom edge only while more cards wait below: the scroll timeline is inactive when nothing overflows. */
+  animation: pd-list-fade linear both;
+  animation-timeline: scroll(self);
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--pd-list-fade)), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - var(--pd-list-fade)), transparent);
+}
+
+/* Narrower columns tighten the frame, never the cards' own spacing. */
+@container profiles (max-width: 330px) {
+  .pd-profile-frame {
+    --profile-frame-pad-x: 11px;
+    --profile-frame-pad-top: 22px;
+    --profile-frame-pad-bottom: 46px;
+    --profile-frame-gap: 60px;
+  }
 }
 
 .pd-profile-row {
-  --pc-front-top: var(--profile-front-top);
-  --pc-front-bottom: var(--profile-front-bottom);
-  --pc-title-top: var(--profile-title-top);
-  --pc-title-bottom: var(--profile-title-bottom);
-  --pc-well: var(--profile-metadata-bg);
+  /* Standard geometry; the wide, compact and narrow variants below replace these. */
+  --card-height: 92px;
+  --card-pad-left: 22px;
+  --card-pad-right: 16px;
+  --card-pad-y: 13px;
+  --card-column-gap: 14px;
+  /* The dock zone is the widest dock this variant shows (two icons and a two-digit chip: 2px rim, 2 × 8px padding,
+     2 × 20px icons, a 20px chip and two 5px gaps), so the accent sits in the same place on every card. */
+  --card-dock-zone: 88px;
+  /* The diagonal relief has two states, whole or gone, never squeezed. It is gone by default and on cards too narrow to
+     hold it beside a full line of counts; the query below brings it in from a 414px card. Its angle is fixed: the run
+     follows the card's own height through tan(--card-slope). */
+  --card-slope: 26deg;
+  --card-diagonal-clear: 0px;
+  --card-diagonal-run: 0px;
+  --card-band: 0px;
+  /* The application column reserves the dock zone and the whole accent, so the accent's foot never reaches the
+     information column. */
+  --card-apps-width: calc(var(--card-dock-zone) + var(--card-diagonal-clear) + var(--card-diagonal-run) + var(--card-band) + 2px - var(--card-column-gap));
+  --card-name-size: 23px;
+  --card-icon-size: 20px;
+
+  --pc-top: var(--profile-surface-top);
+  --pc-upper: var(--profile-surface-upper);
+  --pc-middle: var(--profile-surface-middle);
+  --pc-edge-shine: var(--profile-edge-shine);
+  --pc-bottom: var(--profile-surface-bottom);
+  --pc-surface-light: var(--profile-surface-light);
   --pc-edge-light: var(--profile-edge-light);
   --pc-edge-mid: var(--profile-edge-mid);
   --pc-edge-dark: var(--profile-edge-dark);
-  --pc-detail: var(--profile-detail);
+  --pc-highlight: var(--profile-inner-highlight);
+  --pc-edge-glow: var(--profile-edge-glow);
+  --pc-band: var(--profile-band);
+  --pc-band-edge: var(--profile-band-edge);
   --pc-mark: var(--profile-mark);
   --pc-dot: var(--profile-dot);
+  --pc-dock: var(--profile-dock);
+  --pc-dock-edge: var(--profile-dock-edge);
+  --pc-shadow: var(--profile-shadow);
+  --pc-glow: var(--profile-glow);
+  --pc-inner-edge: var(--profile-inner-edge);
+  --pc-name: var(--profile-text);
   --pc-meta-text: var(--profile-meta-text);
   --pc-meta-icon: var(--profile-meta-icon);
   --pc-depth: var(--profile-card-depth);
 
   position: relative;
   isolation: isolate;
-  container: profile-card / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: calc(var(--profile-card-rim) + var(--profile-card-title-height)) minmax(0, 1fr);
-  column-gap: 14px;
+  display: block;
   width: 100%;
-  height: var(--profile-card-height);
-  padding: 0 var(--profile-card-pad-right) 0 var(--profile-card-pad-left);
+  height: var(--card-height);
+  padding: 0;
   border: var(--profile-card-rim) solid transparent;
   border-radius: var(--profile-card-cut);
-  /* Face on top; under it, in the rim only, a lit left edge over a rim lit along the top and dark along the bottom. */
+  /* The face is one matte material lit in layers: light falling from above onto the upper middle, the flanks a shade
+     darker, the base settling into shadow, over a four-stop material gradient. The rim lives in the border box behind
+     the transparent border: lit along the top, the sides in the mid tone, the base dark (on copper the base catches a
+     little light). The top edge carries the reflection itself — strongest in the middle, fading towards the chamfers —
+     and .pd-card-light spreads it softly into the face. */
   background:
-    linear-gradient(180deg, var(--pc-front-top), var(--pc-front-bottom)) padding-box,
-    linear-gradient(90deg, color-mix(in srgb, var(--pc-edge-light) 70%, transparent), transparent 9%) border-box,
-    linear-gradient(180deg, var(--pc-edge-light), var(--pc-edge-mid) 42%, var(--pc-edge-mid) 58%, var(--pc-edge-dark)) border-box;
-  color: var(--gs-text);
+    radial-gradient(ellipse 62% 105% at 48% -15%, var(--pc-surface-light), transparent 60%) padding-box,
+    linear-gradient(90deg, rgb(0 0 0 / .16), transparent 18%, transparent 82%, rgb(0 0 0 / .18)) padding-box,
+    radial-gradient(ellipse 75% 60% at 50% 110%, rgb(0 0 0 / .25), transparent 75%) padding-box,
+    linear-gradient(175deg, var(--pc-top) 0%, var(--pc-upper) 27%, var(--pc-middle) 64%, var(--pc-bottom) 100%) padding-box,
+    linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--pc-edge-shine) 22%, transparent) 20%, var(--pc-edge-shine) 48%, color-mix(in srgb, var(--pc-edge-shine) 22%, transparent) 80%, transparent 100%) top / 100% 1px no-repeat border-box,
+    linear-gradient(90deg, transparent 14%, color-mix(in srgb, var(--pc-highlight) 45%, transparent) 50%, transparent 86%) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(180deg, var(--pc-edge-light), var(--pc-edge-mid) 32%, var(--pc-edge-mid) 68%, var(--pc-edge-dark)) border-box;
+  color: var(--pc-name);
   text-align: left;
   cursor: pointer;
+  /* A one-pixel dark inner edge and a short structural shade inside the base, then the drop onto the collection. A
+     copper module also lights the air right at its rim; the light stays inside the gap between cards. */
   box-shadow:
-    inset 0 0 0 1px var(--pc-edge-dark),
-    0 var(--pc-depth) 0 var(--profile-shadow),
-    0 calc(var(--pc-depth) + 2px) 6px rgb(0 0 0 / .3);
+    inset 0 0 0 1px var(--pc-inner-edge),
+    inset 0 -10px 14px -10px rgb(0 0 0 / .4),
+    0 0 6px -2px var(--pc-glow),
+    0 var(--pc-depth) 0 var(--pc-shadow),
+    0 calc(var(--pc-depth) + 1px) 4px -1px rgb(0 0 0 / .5);
   transition:
-    --pc-front-top 150ms var(--ease-standard), --pc-front-bottom 150ms var(--ease-standard),
-    --pc-title-top 150ms var(--ease-standard), --pc-title-bottom 150ms var(--ease-standard),
-    --pc-well 150ms var(--ease-standard), --pc-edge-light 150ms var(--ease-standard),
-    --pc-edge-mid 150ms var(--ease-standard), --pc-edge-dark 150ms var(--ease-standard),
-    --pc-detail 150ms var(--ease-standard), --pc-mark 150ms var(--ease-standard),
+    --pc-top 170ms var(--ease-standard), --pc-upper 170ms var(--ease-standard), --pc-middle 170ms var(--ease-standard),
+    --pc-bottom 170ms var(--ease-standard), --pc-edge-shine 170ms var(--ease-standard),
+    --pc-surface-light 170ms var(--ease-standard),
+    --pc-edge-light 170ms var(--ease-standard), --pc-edge-mid 170ms var(--ease-standard), --pc-edge-dark 170ms var(--ease-standard),
+    --pc-highlight 170ms var(--ease-standard), --pc-edge-glow 170ms var(--ease-standard),
+    --pc-band 170ms var(--ease-standard), --pc-band-edge 170ms var(--ease-standard),
+    --pc-mark 170ms var(--ease-standard), --pc-dock 170ms var(--ease-standard), --pc-dock-edge 170ms var(--ease-standard),
+    --pc-shadow 170ms var(--ease-standard), --pc-glow 170ms var(--ease-standard), --pc-inner-edge 170ms var(--ease-standard),
     box-shadow var(--gs-press-motion) var(--ease-standard), transform var(--gs-press-motion) var(--ease-standard);
 }
 
 .pd-profile-row:hover:not(:disabled) {
-  --pc-front-top: color-mix(in oklab, var(--profile-front-top), #fff 5%);
-  --pc-front-bottom: color-mix(in oklab, var(--profile-front-bottom), #fff 4%);
-  --pc-title-top: color-mix(in oklab, var(--profile-title-top), #fff 6%);
-  --pc-title-bottom: color-mix(in oklab, var(--profile-title-bottom), #fff 5%);
-  --pc-edge-light: color-mix(in oklab, var(--profile-edge-light), #fff 10%);
+  --pc-top: color-mix(in oklab, var(--profile-surface-top), #fff 5%);
+  --pc-upper: color-mix(in oklab, var(--profile-surface-upper), #fff 4%);
+  --pc-surface-light: rgb(140 205 217 / .32);
+  --pc-edge-shine: rgb(175 228 236 / .85);
+  --pc-edge-glow: rgb(150 212 222 / .24);
+  --pc-edge-light: color-mix(in oklab, var(--profile-edge-light), #fff 14%);
   --pc-edge-mid: color-mix(in oklab, var(--profile-edge-mid), #fff 6%);
+  --pc-highlight: color-mix(in oklab, var(--profile-inner-highlight), #fff 14%);
 }
 
+/* Selection changes the material of the whole module, never its geometry. */
 .pd-profile-row[aria-pressed="true"] {
-  --pc-front-top: var(--profile-selected-front-top);
-  --pc-front-bottom: var(--profile-selected-front-bottom);
-  --pc-title-top: var(--profile-selected-title-top);
-  --pc-title-bottom: var(--profile-selected-title-bottom);
-  --pc-well: var(--profile-selected-metadata-bg);
+  --pc-top: var(--profile-selected-top);
+  --pc-upper: var(--profile-selected-upper);
+  --pc-middle: var(--profile-selected-middle);
+  --pc-edge-shine: var(--profile-selected-edge-shine);
+  --pc-bottom: var(--profile-selected-bottom);
+  --pc-surface-light: var(--profile-selected-surface-light);
   --pc-edge-light: var(--profile-selected-edge-light);
   --pc-edge-mid: var(--profile-selected-edge-mid);
   --pc-edge-dark: var(--profile-selected-edge-dark);
-  --pc-detail: var(--profile-selected-detail);
+  --pc-highlight: var(--profile-selected-highlight);
+  --pc-edge-glow: var(--profile-selected-edge-glow);
+  --pc-band: var(--profile-selected-band);
+  --pc-band-edge: var(--profile-selected-band-edge);
   --pc-mark: var(--profile-selected-mark);
   --pc-dot: var(--profile-selected-dot);
+  --pc-dock: var(--profile-selected-dock);
+  --pc-dock-edge: var(--profile-selected-dock-edge);
+  --pc-shadow: var(--profile-selected-shadow);
+  --pc-glow: var(--profile-selected-glow);
+  --pc-inner-edge: var(--profile-selected-inner-edge);
+  --pc-name: var(--profile-selected-text);
   --pc-meta-text: var(--profile-selected-meta-text);
   --pc-meta-icon: var(--profile-selected-meta-icon);
 }
 
 .pd-profile-row[aria-pressed="true"]:hover:not(:disabled) {
-  --pc-front-top: color-mix(in oklab, var(--profile-selected-front-top), #fff 4%);
-  --pc-title-top: color-mix(in oklab, var(--profile-selected-title-top), #fff 5%);
-  --pc-edge-light: color-mix(in oklab, var(--profile-selected-edge-light), #fff 8%);
+  --pc-top: color-mix(in oklab, var(--profile-selected-top), #fff 5%);
+  --pc-middle: color-mix(in oklab, var(--profile-selected-middle), #fff 4%);
 }
 
 /* A press lowers the module onto its base: the drop shortens by a pixel and the face follows. */
@@ -694,7 +914,7 @@ body::after {
   cursor: default;
 }
 
-/* Keyboard focus is its own ring, separate from the selected surface; a mouse click draws none. */
+/* Keyboard focus is its own ring, outside the card; a mouse click draws none, so selection never doubles the edge. */
 .pd-profile-row:focus {
   outline: none;
 }
@@ -704,165 +924,164 @@ body::after {
   outline-offset: 3px;
 }
 
-/* The construction layers sit inside a groove 2px within the rim; this box clips them to the inner chamfer. */
+/* ---- Decoration ---- */
+
+/* The art box fills the face inside the rim and clips every decorative layer to the card's chamfer. */
 .pd-card-art {
+  /* The accent's head, measured from the art box's right edge: the dock zone's left edge plus the clearance. Every point
+     of the band lies left of it, so the band never reaches the dock, whatever the dock holds. */
+  --card-head: calc(var(--card-pad-right) + var(--card-dock-zone) + var(--card-diagonal-clear));
   position: absolute;
   z-index: -1;
-  inset: 2px;
+  inset: 0;
   overflow: hidden;
-  border-radius: var(--profile-card-inner-cut);
+  border-radius: calc(var(--profile-card-cut) - 1px);
   pointer-events: none;
 }
 
-/* The recessed groove between the frame and the inner surfaces, drawn over them. */
-.pd-card-art::after {
-  content: "";
+/* Edge light breathing into the face: the long edges themselves are lit on the rim (the row's border-box layers,
+   brightest in the middle and fading before the chamfers), so the card keeps a single edge. Quiet on petrol, warm on
+   copper. */
+.pd-card-light {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-edge-dark) 85%, transparent);
-}
-
-/* A dark copy of the title outline, one pixel lower, closes the title surface along its bottom and its slope. */
-.pd-card-art::before,
-.pd-card-title {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(100% - var(--profile-card-aside));
-  height: var(--profile-card-title-height);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--profile-card-slope)) 100%, 0 100%);
-}
-
-.pd-card-art::before {
-  content: "";
-  top: 1px;
-  background: var(--pc-edge-dark);
-}
-
-.pd-card-title {
-  z-index: 1;
   background:
-    linear-gradient(90deg, transparent 4%, color-mix(in srgb, var(--pc-edge-light) 45%, transparent) 18% 70%, transparent 86%) top / 100% 1px no-repeat,
-    linear-gradient(180deg, var(--pc-title-top), var(--pc-title-bottom));
+    radial-gradient(ellipse 40% 8px at 50% 0, var(--pc-edge-glow), transparent) top / 100% 16px no-repeat,
+    radial-gradient(ellipse 48% 22px at 50% 0, color-mix(in srgb, var(--pc-edge-glow) 45%, transparent), transparent) top / 100% 44px no-repeat,
+    radial-gradient(ellipse 34% 6px at 50% 100%, color-mix(in srgb, var(--pc-edge-glow) 45%, transparent), transparent) bottom / 100% 12px no-repeat;
 }
 
-/* The metadata sits in a well below the title, ending under the foot of the slope. */
-.pd-card-well {
-  position: absolute;
-  top: calc(var(--profile-card-title-height) + 1px);
-  bottom: 0;
-  left: 0;
-  width: calc(100% - var(--profile-card-aside) - var(--profile-card-slope));
-  background:
-    linear-gradient(180deg, rgb(0 0 0 / .32), transparent 7px),
-    var(--pc-well);
-  box-shadow: 1px 0 0 color-mix(in srgb, var(--pc-edge-mid) 55%, transparent);
-}
-
-/* A small dot field under the foot of the slope, fading out in every direction. */
+/* The diagonal relief: a strip of the housing pressed at one fixed angle (--card-slope from the vertical, 26°, so about
+   64° from the horizontal on every card), built as an upright strip skewed from its foot — the angle never follows the
+   card's width. Its foot sits run + band before the head, and the head stops the clearance before the dock zone. The
+   leading (left) edge is defined and lit from above, with a hair of shadow in front of it; the face is a tone lifted
+   and fades to the right into the material; fine dots follow the strip and fade with distance from the leading edge and
+   towards the top. */
+.pd-card-band,
 .pd-card-dots {
   position: absolute;
-  right: 0;
+  top: 0;
+  right: calc(var(--card-head) + var(--card-diagonal-run));
   bottom: 0;
-  width: calc(var(--profile-card-aside) + var(--profile-card-slope) + 36px);
-  height: 62%;
-  background: radial-gradient(circle, var(--pc-dot) 0 .9px, transparent 1.4px) 0 0 / 5px 5px;
-  -webkit-mask-image: radial-gradient(ellipse 62% 95% at 32% 100%, #000 18%, transparent 72%);
-  mask-image: radial-gradient(ellipse 62% 95% at 32% 100%, #000 18%, transparent 72%);
+  width: var(--card-band);
+  transform: skewX(calc(-1 * var(--card-slope)));
+  transform-origin: bottom;
 }
 
-/* The Profiled signature: three slanted bars, muted on petrol and copper on the selected module. */
-.pd-card-mark {
+.pd-card-band {
+  background: linear-gradient(90deg, var(--pc-band), var(--pc-band) 35%, color-mix(in srgb, var(--pc-band) 45%, transparent) 75%, transparent);
+  box-shadow: -1px 0 0 rgb(0 0 0 / .16);
+}
+
+.pd-card-band::before {
+  content: "";
   position: absolute;
-  top: 11px;
-  right: 14px;
-  width: 27px;
-  height: 12px;
-  background: var(--pc-mark);
-  -webkit-mask: url("../assets/retro-mark.svg") center / contain no-repeat;
-  mask: url("../assets/retro-mark.svg") center / contain no-repeat;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--pc-band-edge), color-mix(in srgb, var(--pc-band-edge) 55%, transparent) 55%, color-mix(in srgb, var(--pc-band-edge) 25%, transparent));
 }
 
-/* The side detail: a short physical bar fitted into the module, the same on every card. */
-.pd-card-detail {
-  position: absolute;
-  top: 16px;
-  bottom: 16px;
-  left: 12px;
-  width: 6px;
-  border-radius: 2px;
-  background: linear-gradient(180deg,
-    color-mix(in oklab, var(--pc-detail), #fff 14%),
-    var(--pc-detail) 45%,
-    color-mix(in oklab, var(--pc-detail), #000 28%));
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .32), 0 1px 0 var(--profile-shadow);
-  pointer-events: none;
+.pd-card-dots {
+  background: radial-gradient(circle, var(--pc-dot) 0 .9px, transparent 1.4px) 2px 0 / 5px 5px;
+  -webkit-mask-image: linear-gradient(90deg, #000 15%, transparent 95%), linear-gradient(0deg, #000 10%, rgb(0 0 0 / .55) 50%, transparent 92%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, #000 15%, transparent 95%), linear-gradient(0deg, #000 10%, rgb(0 0 0 / .55) 50%, transparent 92%);
+  mask-composite: intersect;
 }
 
-.pd-profile-text {
-  display: contents;
+/* ---- Content ---- */
+
+.pd-card-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--card-apps-width);
+  column-gap: var(--card-column-gap);
+  height: 100%;
+  padding: var(--card-pad-y) var(--card-pad-right) var(--card-pad-y) var(--card-pad-left);
 }
 
-/* The name lives on the title surface and stops before its slope. */
-.pd-profile-name {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: center;
+.pd-card-info {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+  row-gap: 9px;
   min-width: 0;
-  /* Up to the middle of the slope: the application module sits lower, so the name may run over the slope's top. */
-  max-width: calc(100cqw + 8px - var(--profile-card-aside) - var(--profile-card-slope) / 2);
+}
+
+.pd-profile-name {
+  min-width: 0;
   overflow: hidden;
-  padding-top: 2px;
   font-family: var(--gs-font-heading);
-  font-size: 25px;
+  color: var(--pc-name);
+  font-size: var(--card-name-size);
   font-weight: 700;
   line-height: 1.15;
+  text-shadow: 0 1px 0 rgb(0 0 0 / .28);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Counts: each group is an icon and its label and never breaks. The groups share one line with a rule between them
+   whenever that line fits, and move to a second line, on the same left edge, only when it does not. Each group carries
+   its rule in front of it; the row is shifted left by one rule's width and clipped there, so a group that opens a line
+   hides its rule instead of leaving it dangling. */
 .pd-profile-meta {
-  grid-row: 2;
-  grid-column: 1;
-  align-self: center;
+  --meta-rule: 23px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 4px 0;
   min-width: 0;
-  max-width: calc(100cqw + 6px - var(--profile-card-aside) - var(--profile-card-slope));
-  padding-bottom: 3px;
-  overflow: hidden;
+  margin-left: calc(-1 * var(--meta-rule));
+  clip-path: inset(-6px -6px -6px var(--meta-rule));
   color: var(--pc-meta-text);
   font-size: 13px;
+  line-height: 18px;
 }
 
-.pd-profile-meta > span:not(.pd-meta-separator, .pd-running-badge) {
+.pd-meta-item {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  padding-left: var(--meta-rule);
   white-space: nowrap;
 }
 
-.pd-profile-meta .ui-icon {
+.pd-meta-item::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc((var(--meta-rule) - 1px) / 2);
+  width: 1px;
+  height: 14px;
+  translate: 0 -50%;
+  background: color-mix(in srgb, var(--pc-meta-icon) 45%, transparent);
+}
+
+.pd-meta-item .ui-icon {
   flex: none;
   color: var(--pc-meta-icon);
 }
 
-/* A thin upright rule between the two counts. */
 .pd-meta-separator {
-  flex: none;
-  width: 1px;
-  height: 15px;
-  background: color-mix(in srgb, var(--pc-meta-icon) 45%, transparent);
+  display: none;
 }
 
-/* The running profile carries a status tag; the selected one only changes material. */
+/* The running profile carries a status tag on its own line under the counts, and the card grows to hold it; the
+   selected one only changes material. */
+.pd-profile-row[data-running] {
+  --card-height: 112px;
+}
+
 .pd-running-badge {
   display: inline-flex;
+  flex: none;
+  margin-right: 100%;
+  margin-left: var(--meta-rule);
   align-items: center;
   gap: 6px;
-  padding: 2px 7px;
+  padding: 1px 7px;
   border: 1px solid color-mix(in srgb, var(--gs-success) 55%, transparent);
   border-radius: var(--gs-radius-chip);
   background: rgb(8 17 26 / .55);
@@ -882,43 +1101,218 @@ body::after {
   background: var(--gs-success);
 }
 
-/* The application module: a recessed chamfered well holding the real app icons, lit along its bottom edge. */
-.pd-profile-item-icons {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: start;
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 40px;
-  padding: 6px 9px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--pc-well), #000 18%), var(--pc-well)) padding-box,
-    linear-gradient(180deg, var(--pc-edge-dark), var(--pc-edge-mid)) border-box;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .38);
+/* The application column: the Profiled mark on top, the icon dock under it, both on the card's right edge. */
+.pd-card-apps {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: end;
+  row-gap: 9px;
+  min-width: 0;
 }
 
-.pd-profile-item-icons > span {
+.pd-card-mark {
+  width: 24px;
+  height: 10px;
+  margin-top: 1px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--pc-mark), #fff 12%), var(--pc-mark));
+  -webkit-mask: url("../assets/retro-mark.svg") center / contain no-repeat;
+  mask: url("../assets/retro-mark.svg") center / contain no-repeat;
+}
+
+/* The dock: a recessed well with its own opaque matte face, one height on every card. Its rim is the raised rim
+   reversed (dark along the top, lit along the base), with a one-pixel dark inner edge and a short inner shadow; a single
+   icon sits in a square socket. */
+.pd-profile-item-icons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: calc(var(--card-icon-size) + 16px);
+  height: calc(var(--card-icon-size) + 16px);
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgb(255 255 255 / .035), transparent) padding-box,
+    linear-gradient(180deg, color-mix(in oklab, var(--pc-dock), #000 35%), var(--pc-dock) 50%) padding-box,
+    linear-gradient(180deg, rgb(0 0 0 / .55), var(--pc-dock-edge)) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / .4),
+    inset 0 3px 5px rgb(0 0 0 / .45);
+}
+
+.pd-dock-icon {
   display: grid;
+  flex: none;
   place-items: center;
 }
 
 .pd-profile-item-icons .profile-item-icon {
-  width: 24px;
-  height: 24px;
+  width: var(--card-icon-size);
+  height: var(--card-icon-size);
   border-radius: 3px;
 }
 
 .pd-more-items {
-  min-width: 24px;
-  padding: 1px 4px;
+  flex: none;
+  /* A fixed width that holds "+99", so the dock zone is exact. */
+  width: 20px;
   color: var(--pc-meta-text);
   font-family: var(--gs-font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   text-align: center;
+}
+
+/* Standard: two icons, the chip counts the rest; a wide card makes room for a third. */
+.pd-dock-icon[data-index="2"],
+.pd-more-items:not([data-shown="2"]) {
+  display: none;
+}
+
+/* Room for the relief: its head 10px before the dock zone, 22px wide, at the fixed angle. It is whole from the
+   threshold on, never faded, so the lit edge never stands alone as a line. */
+@container profile-list (min-width: 414px) {
+  .pd-profile-row {
+    --card-diagonal-clear: 10px;
+    --card-diagonal-run: calc((var(--card-height) - 2px) * tan(var(--card-slope)));
+    --card-band: 22px;
+  }
+}
+
+@container profile-list (width < 414px) {
+  .pd-card-band,
+  .pd-card-dots {
+    display: none;
+  }
+}
+
+@container profile-list (min-width: 470px) {
+  /* Three icons: a zone one icon and one gap wider; the accent keeps its band and angle. */
+  .pd-profile-row {
+    --card-dock-zone: 113px;
+  }
+
+  .pd-dock-icon[data-index="2"],
+  .pd-more-items[data-shown="3"] {
+    display: grid;
+  }
+
+  .pd-more-items[data-shown="2"] {
+    display: none;
+  }
+}
+
+/* Compact: the counts stack, two icons. */
+@container profile-list (width < 394px) {
+  .pd-profile-row {
+    --card-height: 100px;
+    --card-pad-left: 20px;
+    --card-pad-right: 14px;
+    --card-column-gap: 8px;
+    /* Two 18px icons, 6px padding, 4px gaps and the chip. The accent has two states only, whole or gone: here there is
+       no room for the whole band, so it goes and frees its reserved space for the counts. */
+    --card-dock-zone: 78px;
+    --card-diagonal-clear: 0px;
+    --card-diagonal-run: 0px;
+    --card-band: 0px;
+    --card-name-size: 21px;
+    --card-icon-size: 18px;
+  }
+
+  .pd-card-info {
+    row-gap: 10px;
+  }
+
+  .pd-profile-meta {
+    row-gap: 3px;
+  }
+
+  .pd-profile-item-icons {
+    gap: 4px;
+    padding: 0 6px;
+  }
+
+  .pd-card-band,
+  .pd-card-dots {
+    display: none;
+  }
+
+  /* The running tag takes a third line, so the card grows instead of spilling. */
+  .pd-profile-row[data-running] {
+    --card-height: 124px;
+  }
+}
+
+/* Narrow (the minimum window): the name shares the top row with the dock, the counts get the full width below in two
+   lines, the signature closes the bottom row, and the diagonal accent is the first decoration to go. */
+@container profile-list (width < 300px) {
+  .pd-profile-row {
+    --card-height: 104px;
+    --card-pad-left: 18px;
+    --card-pad-right: 12px;
+    --card-pad-y: 11px;
+    --card-column-gap: 8px;
+    --card-name-size: 19px;
+    --card-icon-size: 16px;
+  }
+
+  .pd-card-band,
+  .pd-card-dots {
+    display: none;
+  }
+
+  .pd-card-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 28px minmax(0, 1fr);
+    grid-template-areas:
+      "name dock"
+      "meta mark";
+    align-items: center;
+    row-gap: 12px;
+  }
+
+  .pd-card-info,
+  .pd-card-apps {
+    display: contents;
+  }
+
+  .pd-profile-name {
+    grid-area: name;
+  }
+
+  .pd-profile-meta {
+    grid-area: meta;
+  }
+
+  .pd-card-mark {
+    grid-area: mark;
+    align-self: end;
+    justify-self: end;
+    margin: 0 0 3px;
+  }
+
+  .pd-profile-item-icons {
+    grid-area: dock;
+    justify-self: end;
+    gap: 4px;
+    padding: 0 5px;
+  }
+
+  .pd-dock-icon[data-index="1"],
+  .pd-more-items[data-shown="2"] {
+    display: none;
+  }
+
+  .pd-more-items[data-shown="1"] {
+    display: block;
+  }
+
+  .pd-profile-row[data-running] {
+    --card-height: 126px;
+  }
 }
 
 .pd-empty {
@@ -1033,6 +1427,42 @@ body::after {
 .pd-icon-button:disabled {
   cursor: default;
   opacity: .45;
+}
+
+/* Rename sits beside the profile name as a small raised key, visible at rest. */
+.pd-icon-button--raised {
+  width: 34px;
+  height: 34px;
+  background: var(--gs-raised-fill);
+  color: var(--gs-text);
+  box-shadow: var(--gs-raised-shadow);
+}
+
+/* The preview's edit action: a labelled physical key aligned with the preview title, compacting to a square key on narrow columns. */
+.secondary-button.pd-edit-section {
+  flex: none;
+  gap: 8px;
+  min-height: 0;
+  height: 36px;
+  padding: 0 16px 0 13px;
+  font-size: 14px;
+}
+
+@container (max-width: 560px) {
+  .secondary-button.pd-edit-section {
+    width: 36px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .pd-edit-section-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* The run action is the strongest control on the page: a larger copper key with a deeper shadow. */
@@ -1548,52 +1978,6 @@ body::after {
   .secondary-button.pd-add-profile {
     width: var(--pd-bar-height);
     padding: 0;
-  }
-}
-
-/* The narrowest cards (the minimum window) keep the same construction with a shorter aside and slope, a smaller name
-   and a tighter application module, so the name stays readable. */
-@container profile-card (max-width: 210px) {
-  .pd-card-art,
-  .pd-profile-name,
-  .pd-profile-meta {
-    --profile-card-aside: 64px;
-    --profile-card-slope: 28px;
-  }
-
-  .pd-profile-name {
-    margin-left: -6px;
-    font-size: 21px;
-  }
-
-  /* The counts may run past the well over the dot field, up to the application module. */
-  .pd-profile-meta {
-    max-width: none;
-    margin-left: -6px;
-  }
-
-  .pd-profile-item-icons {
-    gap: 5px;
-    padding: 5px 6px;
-  }
-
-  .pd-profile-item-icons .profile-item-icon {
-    width: 20px;
-    height: 20px;
-  }
-}
-
-/* A narrow card stacks the two counts in its well instead of clipping them. */
-@container profile-card (max-width: 300px) {
-  .pd-profile-meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    font-size: 12.5px;
-  }
-
-  .pd-meta-separator {
-    display: none;
   }
 }
 

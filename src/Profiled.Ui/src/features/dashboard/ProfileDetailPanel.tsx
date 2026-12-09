@@ -93,7 +93,7 @@ export function ProfileDetailPanel({ profile, items, itemIcons, disabled, canEdi
         <p className="pd-caption">{t('dashboard.profileSettings')}</p>
         <div className="pd-detail-name-row">
           <h2 id="profile-settings-title" title={profile.name}>{profile.name}</h2>
-          <button type="button" className="pd-icon-button" onClick={onEditDetails} disabled={disabled || !canEditDetails}
+          <button type="button" className="pd-icon-button pd-icon-button--raised" onClick={onEditDetails} disabled={disabled || !canEditDetails}
             aria-label={t('dashboard.editDialog.open')} title={canEditDetails ? t('dashboard.editDialog.open') : t('dashboard.editDialog.runningProfile')}>
             <UiIcon name="pencil" size={18} />
           </button>
@@ -118,9 +118,9 @@ export function ProfileDetailPanel({ profile, items, itemIcons, disabled, canEdi
         <div className="pd-preview">
         <div className="pd-preview-head">
           <h3 className="pd-preview-title" id="profile-preview-title"><AppIcon name={previewTabs.find(([id]) => id === tab)![1]} size={28} className="pd-preview-icon" />{previewTitle}</h3>
-          <button type="button" className="pd-icon-button" disabled={disabled} onClick={() => editSettings(editStep)}
+          <button type="button" className="secondary-button pd-edit-section" disabled={disabled} onClick={() => editSettings(editStep)}
             aria-label={t('dashboard.editSectionAction', { section: sectionLabel })} title={t('dashboard.editSectionAction', { section: sectionLabel })}>
-            <UiIcon name="pencil" size={17} />
+            <UiIcon name="pencil" size={16} /><span className="pd-edit-section-label">{t('dashboard.edit')}</span>
           </button>
         </div>
         <div className="pd-tab-panel" role="tabpanel" id="profile-tab-panel" aria-labelledby={`profile-tab-${tab}`}>
