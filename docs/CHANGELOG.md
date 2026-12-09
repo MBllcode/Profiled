@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.3](releases/v0.4.3.md)
+
+- Rebuild the profile cards as layered physical modules: a lit petrol material with darker flanks and base, edge light along the rim and a short contact shadow. Selection turns the whole card copper with a single edge.
+- Add a fixed-angle diagonal relief to wide cards, shown whole or not at all, and keep it clear of the app icons, which now sit in a recessed dock.
+- Frame the profile list in a recessed panel with a copper mark and corner accents. The section edit key in the profile panel now shows its label.
+
 ## [0.4.2](releases/v0.4.2.md)
 
 - Show release notes in the interface language. Release bodies carry the Polish translation after a `<!-- lang:pl -->` marker; the app formats headings and lists and falls back to English.
