@@ -480,6 +480,7 @@ body::after {
   margin-left: auto;
   padding: 6px 18px 6px 14px;
   font-size: 14.5px;
+  white-space: nowrap;
 }
 
 /* Search is a recessed field: the light falls into it. */
@@ -1969,8 +1970,9 @@ body::after {
   font-size: 12px;
 }
 
-/* A narrow profile column keeps one header line: Add profile becomes a square key, and below that the counts stack. */
-@container profiles (max-width: 340px) {
+/* A narrow profile column keeps one header line: Add profile becomes a square key. The threshold holds the longest
+   heading and label pair (English, about 354px), and the label never wraps. */
+@container profiles (width < 372px) {
   .pd-add-profile-label {
     display: none;
   }
