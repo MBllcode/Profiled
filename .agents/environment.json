@@ -1,0 +1,3 @@
+{
+  "install": "touch ~/.bashrc && (sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true) && (grep -qxF 'export EnableWindowsTargeting=true' ~/.bashrc || echo 'export EnableWindowsTargeting=true' >> ~/.bashrc) && export EnableWindowsTargeting=true && dotnet restore Profiled.sln && npm --prefix src/Profiled.Ui ci --no-audit --no-fund"
+}
