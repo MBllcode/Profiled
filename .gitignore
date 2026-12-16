@@ -11,7 +11,8 @@
 .vs/
 .idea/
 .vscode/
-.agents/
+.agents/*
+!.agents/environment.json
 .codex/
 *.user
 *.suo
