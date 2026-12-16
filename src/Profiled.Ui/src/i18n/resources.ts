@@ -960,7 +960,7 @@ export const translations: Record<SupportedLanguage, Record<string, string>> = {
     'summary.stepName': 'Podsumowanie',
     'summary.stepDescription': 'Sprawdź i zapisz',
     'language.selectorLabel': 'Język interfejsu',
-    'language.changeLater': 'Język interfejsu można później zmienić w Ustawieniach aplikacji.',
+    'language.changeLater': 'Język interfejsu można później zmienić w Ustawieniach ogólnych.',
     'language.saved': 'Język zapisany.'
   }
 };

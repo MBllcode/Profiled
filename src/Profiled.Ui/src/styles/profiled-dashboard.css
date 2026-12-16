@@ -30,8 +30,8 @@ body::after {
 }
 
 /* The structural frame of the window: one continuous inner line on the left, right and bottom edges. The title bar
-   draws the top line, so the frame and the bar read as one construction. */
-.app-shell.pd-shell::before {
+   draws the top line, so the frame and the bar read as one construction across the dashboard, editors and first run. */
+.app-shell::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -58,15 +58,16 @@ body::after {
 .app-shell.pd-shell {
   height: 100dvh;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .pd-frame {
   display: grid;
   grid-template-columns: var(--pd-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   background: var(--gs-bg-root);
 }
 
@@ -311,7 +312,7 @@ body::after {
 
 .pd-nav-meta kbd {
   overflow: hidden;
-  max-width: 100px;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -320,6 +321,30 @@ body::after {
   font-size: 11.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pd-nav-row:has(.pd-nav-meta kbd) {
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-auto-flow: row;
+  row-gap: 2px;
+  column-gap: 11px;
+  align-items: center;
+}
+
+.pd-nav-row:has(.pd-nav-meta kbd) .pd-nav-icon {
+  grid-row: 1 / span 2;
+}
+
+.pd-nav-row:has(.pd-nav-meta kbd) .pd-nav-label {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.pd-nav-row:has(.pd-nav-meta kbd) .pd-nav-meta {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  max-width: 100%;
 }
 
 .pd-badge {
@@ -406,6 +431,7 @@ body::after {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   background: var(--gs-grain), var(--gs-workspace);
 }
 
@@ -469,7 +495,7 @@ body::after {
 .pd-heading-mark {
   width: 38px;
   height: 17px;
-  margin-top: 8px;
+  margin: 0 0 7px;
   background: url("../assets/retro-mark-muted.svg") center / contain no-repeat;
 }
 
@@ -627,13 +653,14 @@ body::after {
 
 /* The collection: one recessed, chamfered panel that fills the column under the search. Its top line breaks in the
    middle for the copper Profiled mark, with two short guides leading in (the break is cut out of the line itself, never
-   covered); small copper brackets close the lower corners and a faint dot field rises from the base. The cards keep
-   their own height and the list scrolls inside the panel. */
+   covered); small copper brackets close the lower corners and a faint dot field rises from the base. The frame reserves
+   the top and bottom ornament zones via padding so scrolled cards and the scrollbar never cross the top mark, the
+   chamfers or the lower corner brackets. */
 .pd-profile-frame {
-  --profile-frame-pad-x: 15px;
-  --profile-frame-pad-top: 24px;
-  /* Clears the corner accents (16px inset + 25px box) so the last card rests above them. */
-  --profile-frame-pad-bottom: 46px;
+  --profile-frame-pad-x: 10px;
+  --profile-frame-pad-top: 20px;
+  /* Clears the lower corner brackets (7px inset + 1px border + 23px tip = 31px) and the 22px bottom chamfer. */
+  --profile-frame-pad-bottom: 38px;
   --profile-frame-gap: 92px;
   position: relative;
   display: flex;
@@ -641,6 +668,7 @@ body::after {
   flex-direction: column;
   min-height: 0;
   margin-bottom: 38px;
+  padding: var(--profile-frame-pad-top) 0 var(--profile-frame-pad-bottom);
   border-radius: var(--profile-frame-cut-top) var(--profile-frame-cut-top) var(--profile-frame-cut) var(--profile-frame-cut);
   background: linear-gradient(180deg, rgb(2 9 13 / .46), rgb(2 9 13 / .32) 55%, rgb(2 9 13 / .4));
   box-shadow: inset 0 2px 8px rgb(0 0 0 / .34), inset 0 -1px 0 rgb(120 170 182 / .06);
@@ -678,12 +706,10 @@ body::after {
 }
 
 /* The lower corner accents: one continuous copper path per corner (a short upright, a 45° step, a short run), drawn
-   in a fixed 26 × 25 box and mirrored exactly for the right corner. The path's upright sits on x = 2 and its run on
-   y = 23 of the box, so with the box 16px from the frame's inner edges both lie 18px inside the visible frame line; the
-   step runs parallel to the 22px chamfer, well clear of it. Round caps and joins; a vertical copper gradient lights
-   them from above. The list keeps a bottom padding that clears them. */
+   in a fixed 26 × 25 box and mirrored exactly for the right corner. Tucked neatly at 7px inside the inner edge so the
+   stroke sits 10px inside the frame line, hugging the 22px chamfer evenly on both sides and staying clear of every card. */
 .pd-profile-frame-corners {
-  --corner-accent-inset: 16px;
+  --corner-accent-inset: 7px;
   position: absolute;
   z-index: 2;
   inset: 1px;
@@ -730,42 +756,47 @@ body::after {
   pointer-events: none;
 }
 
-@property --pd-list-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --pd-list-fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --pd-list-fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
 @keyframes pd-list-fade {
-  from { --pd-list-fade: 30px; }
-  96% { --pd-list-fade: 30px; }
-  to { --pd-list-fade: 0px; }
+  from { --pd-list-fade-top: 0px; --pd-list-fade-bottom: 24px; }
+  4% { --pd-list-fade-top: 20px; --pd-list-fade-bottom: 24px; }
+  96% { --pd-list-fade-top: 20px; --pd-list-fade-bottom: 24px; }
+  to { --pd-list-fade-top: 20px; --pd-list-fade-bottom: 0px; }
 }
 
-/* The list measures the cards: its content box is exactly one card wide. */
+/* The list measures the cards: its content box is exactly one card wide and horizontally centered via stable both-edges
+   scrollbar gutters so cards stay symmetrical relative to the top mark and lower corner brackets. */
 .pd-profile-list {
   position: relative;
   z-index: 1;
   container: profile-list / inline-size;
   display: grid;
+  flex: 1 1 auto;
   align-content: start;
   gap: var(--profile-card-gap);
   min-height: 0;
   margin: 0;
-  padding: var(--profile-frame-pad-top) var(--profile-frame-pad-x) var(--profile-frame-pad-bottom);
+  padding: 4px var(--profile-frame-pad-x) 8px;
   overflow-y: auto;
   list-style: none;
   scrollbar-color: var(--gs-border) transparent;
+  scrollbar-gutter: stable both-edges;
   scrollbar-width: thin;
-  /* Fades the bottom edge only while more cards wait below: the scroll timeline is inactive when nothing overflows. */
+  /* Fades the top/bottom scroll edges only while more cards sit beyond them; inactive when nothing overflows. */
   animation: pd-list-fade linear both;
   animation-timeline: scroll(self);
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--pd-list-fade)), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - var(--pd-list-fade)), transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--pd-list-fade-top), #000 calc(100% - var(--pd-list-fade-bottom)), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 var(--pd-list-fade-top), #000 calc(100% - var(--pd-list-fade-bottom)), transparent);
 }
 
 /* Narrower columns tighten the frame, never the cards' own spacing. */
 @container profiles (max-width: 330px) {
   .pd-profile-frame {
-    --profile-frame-pad-x: 11px;
-    --profile-frame-pad-top: 22px;
-    --profile-frame-pad-bottom: 46px;
+    --profile-frame-pad-x: 8px;
+    --profile-frame-pad-top: 18px;
+    --profile-frame-pad-bottom: 38px;
     --profile-frame-gap: 60px;
   }
 }
@@ -1343,7 +1374,7 @@ body::after {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  height: var(--pd-header-height);
+  min-height: var(--pd-header-height);
   margin-bottom: var(--pd-header-gap);
 }
 
@@ -1709,6 +1740,10 @@ body::after {
 .pd-detail-group .pd-detail-list-text small {
   font-family: var(--gs-font-body, inherit);
   font-size: 12.5px;
+  line-height: 1.4;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
 }
 
 .pd-detail-list kbd {
@@ -2050,7 +2085,8 @@ body::after {
 
   .pd-profile-list {
     overflow: visible;
-    padding-bottom: 4px;
+    padding: 4px 15px 6px;
+    scrollbar-gutter: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -2078,6 +2114,10 @@ body::after {
 
   .pd-profiles-header h1 {
     font-size: 36px;
+  }
+
+  .pd-detail-title {
+    gap: 5px;
   }
 
   .pd-detail-name-row h2 {

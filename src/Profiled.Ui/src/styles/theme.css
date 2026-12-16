@@ -483,10 +483,10 @@ select option {
   gap: 12px;
   margin: 0;
   padding: var(--space-4);
-  border: 1px solid var(--gs-border);
+  border: 1px solid transparent;
   border-radius: var(--gs-radius-panel);
-  background: var(--gs-surface);
-  box-shadow: var(--gs-shadow-panel);
+  background: var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
 }
 
 .panel-leading-icon {
@@ -520,6 +520,7 @@ select option {
 }
 
 .settings-category {
+  container-type: inline-size;
   display: block;
   gap: 0;
   margin: 0;
@@ -533,7 +534,7 @@ select option {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--gs-divider);
   border-radius: calc(var(--gs-radius-panel) - 1px) calc(var(--gs-radius-panel) - 1px) 0 0;
-  background: var(--gs-heading);
+  background: transparent;
 }
 
 .section-frame-heading h3 {
@@ -686,10 +687,10 @@ select,
   box-shadow: var(--gs-well-inner), var(--gs-well-shadow);
 }
 
-/* A native select keeps its arrow: the well is drawn under it as colour and a single outline. */
+/* A native select keeps its custom chevron image while using the recessed well surface and border. */
 select {
   border-color: var(--gs-border-input);
-  background: var(--gs-surface-inset);
+  background-color: var(--gs-surface-inset);
 }
 
 select:hover:enabled {
@@ -701,10 +702,15 @@ select:hover:enabled {
   background: var(--gs-face-well) padding-box, linear-gradient(160deg, #04101A, #2F4A53) border-box;
 }
 
-:is(select, .text-input, .field-grid input:not(.hotkey-input), .file-picker-search input):focus,
+:is(.text-input, .field-grid input:not(.hotkey-input), .file-picker-search input):focus,
 .hotkey-field-input-wrap:focus-within {
   border-color: var(--gs-accent-text);
   background: var(--gs-surface-inset);
+}
+
+select:focus {
+  border-color: var(--gs-accent-text);
+  background-color: var(--gs-surface-inset);
 }
 
 .hotkey-field-input-wrap:has(.hotkey-input:focus-visible) {
@@ -726,9 +732,10 @@ select:hover:enabled {
   gap: 16px;
   margin: 0;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--gs-border);
-  border-radius: var(--gs-radius-inset);
-  background: var(--gs-surface);
+  border: 1px solid transparent;
+  border-radius: var(--gs-radius-panel);
+  background: var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
 }
 
 .profile-target-line span {

@@ -39,6 +39,55 @@
   box-shadow: var(--gs-raised-shadow);
 }
 
+.displays-step .display-available-display:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--gs-raised-fill-hover);
+  box-shadow: var(--gs-raised-shadow);
+}
+
+.displays-step .display-available-display:active:not(:disabled) {
+  border-color: transparent;
+  background: var(--gs-raised-fill-pressed);
+  box-shadow: var(--gs-raised-shadow-pressed);
+  transform: var(--gs-control-press);
+}
+
+/* Shortcut editor modules share the same panel construction, raised keycaps and recessed status badges as the dashboard. */
+.shortcut-module {
+  border: 1px solid transparent;
+  background: var(--gs-panel-fill);
+  box-shadow: var(--gs-panel-shadow);
+}
+
+.shortcut-module-header {
+  border-bottom: 1px solid var(--gs-divider);
+  background: transparent;
+}
+
+.controller-keycap {
+  border: 1px solid transparent;
+  background: var(--gs-raised-fill);
+  color: var(--gs-text);
+  box-shadow: inset 0 0 0 1px var(--gs-inner-edge), 0 2px 0 var(--gs-shadow-color);
+}
+
+.controller-status-pill {
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  background: var(--gs-well-fill);
+  box-shadow: var(--gs-well-inner);
+}
+
+.controller-status-pill.is-connected::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--gs-success);
+}
+
 /* Segment keys: bare in the well, the chosen one a copper plate. */
 .application-workspace .setup-app-modes button:enabled:hover:not([aria-pressed=true]) {
   background: var(--gs-raised-fill);

@@ -257,7 +257,6 @@ export function ControllerStep({
                 <div className="controller-assigned-state">
                   <span className="capture-step-label">{t('shortcut.controllerSet')}</span>
                   <ControllerKeycaps buttons={selectedControllerButtons} family={controllerFamily} />
-                  <p>{t('shortcut.controllerHelp', { action: isWorkMode ? t('shortcut.workAction') : t('shortcut.profileAction') })}</p>
                 </div>
               ) : (
                 <div className="controller-empty-state">
